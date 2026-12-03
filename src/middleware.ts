@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
+import { getAuthSecret } from "@/lib/auth-secret";
 
 const publicPaths = ["/", "/login", "/register"];
 
@@ -21,7 +22,7 @@ export async function middleware(req: NextRequest) {
   const isPublic = publicPaths.includes(pathname);
   const token = await getToken({
     req,
-    secret: process.env.AUTH_SECRET,
+    secret: getAuthSecret(),
   });
 
   if (!token && !isPublic && !pathname.startsWith("/api/register")) {

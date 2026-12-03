@@ -1,8 +1,13 @@
 import { createServer } from "http";
 import { parse } from "url";
+import { loadEnvConfig } from "@next/env";
 import next from "next";
 import { Server as SocketServer } from "socket.io";
 import { PrismaClient } from "@prisma/client";
+
+// Load .env / .env.local before Auth.js or Prisma read process.env
+// (important for the custom server path, including Windows setups).
+loadEnvConfig(process.cwd());
 
 const dev = process.env.NODE_ENV !== "production";
 const hostname = process.env.HOSTNAME || "localhost";
