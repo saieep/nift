@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   AppBar,
+  Badge,
   Box,
   Button,
   Drawer,
@@ -17,15 +18,18 @@ import {
   Paper,
 } from "@mui/material";
 import MenuIcon from "@mui/icons-material/Menu";
-import ForumOutlinedIcon from "@mui/icons-material/ForumOutlined";
+import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutline";
 import HomeOutlinedIcon from "@mui/icons-material/HomeOutlined";
 import AssignmentOutlinedIcon from "@mui/icons-material/AssignmentOutlined";
-import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutline";
+import PeopleOutlineIcon from "@mui/icons-material/PeopleOutline";
 import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
-import { signOut, useSession } from "next-auth/react";
+import { useSession } from "next-auth/react";
 import { LeftRail, type SidebarMe } from "@/components/layout/LeftRail";
 import { RightRail } from "@/components/layout/RightRail";
-import { UserAvatar } from "@/components/UserAvatar";
+import { NotificationsMenu } from "@/components/header/NotificationsMenu";
+import { GlobalSearch } from "@/components/header/GlobalSearch";
+import { CreateMenu } from "@/components/header/CreateMenu";
+import { AvatarMenu } from "@/components/header/AvatarMenu";
 
 type SidebarPayload = {
   me: SidebarMe;
@@ -40,17 +44,6 @@ type SidebarPayload = {
     };
     lastMessage: { body: string; createdAt: string } | null;
     unread: number;
-  }[];
-  pendingMentor: {
-    id: string;
-    kind: "BUDDY" | "MENTOR";
-    fromUser: {
-      id: string;
-      firstName: string;
-      lastName: string;
-      avatarPath?: string | null;
-      department?: string;
-    };
   }[];
   suggested: {
     id: string;
@@ -90,28 +83,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     void loadSidebar();
   }, [loadSidebar, pathname]);
 
-  async function respondMentor(id: string, action: "accept" | "decline") {
-    await fetch(`/api/mentor-requests/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action }),
-    });
-    await loadSidebar();
-    router.refresh();
-  }
-
   const bottomValue =
     pathname === "/"
       ? "/"
       : pathname.startsWith("/board") || pathname.startsWith("/requests")
         ? "/board"
-        : pathname.startsWith("/chat")
-          ? "/chat"
+        : pathname.startsWith("/network")
+          ? "/network"
           : pathname.startsWith("/profile")
             ? "/profile"
             : false;
 
-  const unreadTotal = sidebar?.threads.reduce((s, t) => s + (t.unread || 0), 0) || 0;
+  const unreadMessages =
+    sidebar?.threads.reduce((s, t) => s + (t.unread || 0), 0) || 0;
 
   if (!authed || isAuthPage || status === "loading") {
     return (
@@ -165,6 +149,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     );
   }
 
+  const meName = sidebar?.me
+    ? `${sidebar.me.firstName} ${sidebar.me.lastName}`
+    : data?.user
+      ? `${data.user.firstName} ${data.user.lastName}`
+      : "You";
+
   return (
     <Box
       sx={{
@@ -184,7 +174,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           backgroundColor: "rgba(247,243,236,0.92)",
         }}
       >
-        <Toolbar sx={{ gap: 1, minHeight: 56, px: { xs: 1, md: 2 } }}>
+        <Toolbar sx={{ gap: 0.5, minHeight: 56, px: { xs: 1, md: 2 } }}>
           <IconButton
             edge="start"
             onClick={() => setLeftOpen(true)}
@@ -197,28 +187,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             component={Link}
             href="/"
             variant="h6"
-            sx={{ color: "primary.main", textDecoration: "none", mr: 1 }}
+            sx={{ color: "primary.main", textDecoration: "none", mr: 0.5 }}
           >
             NIFT
           </Typography>
-          <Box sx={{ flexGrow: 1 }} />
+
+          <GlobalSearch />
+          <Box sx={{ flexGrow: 1, display: { xs: "block", md: "none" } }} />
+
+          <GlobalSearch mobileIconOnly />
+          <CreateMenu onPosted={() => void loadSidebar()} />
+          <NotificationsMenu refreshKey={pathname} />
+
+          {/* Messages in header: mobile only (desktop uses right rail) */}
           <IconButton
             onClick={() => setRightOpen(true)}
-            sx={{ display: { md: "none" }, minWidth: 44, minHeight: 44 }}
+            sx={{ display: { xs: "inline-flex", md: "none" }, minWidth: 44, minHeight: 44 }}
             aria-label="Open messages"
           >
-            <ForumOutlinedIcon />
+            <Badge badgeContent={unreadMessages} color="secondary" max={99}>
+              <ChatBubbleOutlineIcon />
+            </Badge>
           </IconButton>
-          {sidebar?.me && (
-            <UserAvatar
-              name={`${sidebar.me.firstName} ${sidebar.me.lastName}`}
-              avatarPath={sidebar.me.avatarPath}
-              size={36}
-            />
-          )}
-          <Button size="small" onClick={() => signOut({ callbackUrl: "/login" })} sx={{ minHeight: 40 }}>
-            Sign out
-          </Button>
+
+          <AvatarMenu name={meName} avatarPath={sidebar?.me?.avatarPath} />
         </Toolbar>
       </AppBar>
 
@@ -250,15 +242,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Box sx={{ display: { xs: "none", md: "block" }, position: "sticky", top: 72 }}>
           <RightRail
             threads={sidebar?.threads || []}
-            pendingMentor={sidebar?.pendingMentor || []}
             suggested={sidebar?.suggested || []}
-            onRespond={respondMentor}
           />
         </Box>
       </Box>
 
-      <Drawer open={leftOpen} onClose={() => setLeftOpen(false)} PaperProps={{ sx: { width: 300, p: 1.5 } }}>
-        <LeftRail me={sidebar?.me || null} />
+      <Drawer
+        open={leftOpen}
+        onClose={() => setLeftOpen(false)}
+        PaperProps={{ sx: { width: 300, p: 1.5 } }}
+      >
+        <LeftRail me={sidebar?.me || null} onNavigate={() => setLeftOpen(false)} />
       </Drawer>
       <Drawer
         anchor="right"
@@ -268,15 +262,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       >
         <RightRail
           threads={sidebar?.threads || []}
-          pendingMentor={sidebar?.pendingMentor || []}
           suggested={sidebar?.suggested || []}
-          onRespond={async (id, action) => {
-            await respondMentor(id, action);
-            setRightOpen(false);
-          }}
+          onOpenThread={() => setRightOpen(false)}
         />
       </Drawer>
 
+      {/* Bottom nav: destinations not covered by header actions */}
       <Paper
         sx={{
           display: { xs: "block", md: "none" },
@@ -299,34 +290,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         >
           <BottomNavigationAction label="Home" value="/" icon={<HomeOutlinedIcon />} />
           <BottomNavigationAction label="Requests" value="/board" icon={<AssignmentOutlinedIcon />} />
-          <BottomNavigationAction
-            label="Messages"
-            value="/chat"
-            icon={
-              <Box sx={{ position: "relative" }}>
-                <ChatBubbleOutlineIcon />
-                {unreadTotal > 0 && (
-                  <Box
-                    sx={{
-                      position: "absolute",
-                      top: -4,
-                      right: -8,
-                      bgcolor: "secondary.main",
-                      color: "white",
-                      borderRadius: 999,
-                      fontSize: 10,
-                      px: 0.5,
-                      minWidth: 16,
-                      textAlign: "center",
-                      lineHeight: "16px",
-                    }}
-                  >
-                    {unreadTotal}
-                  </Box>
-                )}
-              </Box>
-            }
-          />
+          <BottomNavigationAction label="Network" value="/network" icon={<PeopleOutlineIcon />} />
           <BottomNavigationAction label="Profile" value="/profile" icon={<PersonOutlineIcon />} />
         </BottomNavigation>
       </Paper>

@@ -28,32 +28,25 @@ type Thread = {
   unread: number;
 };
 
-type Pending = {
-  id: string;
-  kind: "BUDDY" | "MENTOR";
-  fromUser: Peer;
-};
-
 type Suggested = Peer & { roles?: { role: string }[] };
 
+/** Right rail: messages + suggested people. Buddy/mentor inbox lives in notifications. */
 export function RightRail({
   threads,
-  pendingMentor,
   suggested,
-  onRespond,
+  onOpenThread,
 }: {
   threads: Thread[];
-  pendingMentor: Pending[];
   suggested: Suggested[];
-  onRespond?: (id: string, action: "accept" | "decline") => void;
+  onOpenThread?: () => void;
 }) {
   const router = useRouter();
 
-  async function requestBuddy(userId: string, kind: "BUDDY" | "MENTOR") {
+  async function requestBuddy(userId: string) {
     await fetch("/api/mentor-requests", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ toUserId: userId, kind }),
+      body: JSON.stringify({ toUserId: userId, kind: "BUDDY" }),
     });
     router.refresh();
   }
@@ -63,7 +56,7 @@ export function RightRail({
       <Paper sx={{ p: 1.5 }}>
         <Stack direction="row" justifyContent="space-between" alignItems="center" mb={1}>
           <Typography fontWeight={700}>Messages</Typography>
-          <Button component={Link} href="/chat" size="small">
+          <Button component={Link} href="/chat" size="small" onClick={onOpenThread}>
             All
           </Button>
         </Stack>
@@ -80,6 +73,7 @@ export function RightRail({
                 key={t.id}
                 component={Link}
                 href={`/chat/${t.id}`}
+                onClick={onOpenThread}
                 sx={{
                   display: "flex",
                   gap: 1,
@@ -109,51 +103,6 @@ export function RightRail({
         </Stack>
       </Paper>
 
-      {pendingMentor.length > 0 && (
-        <Paper sx={{ p: 1.5 }}>
-          <Typography fontWeight={700} mb={1}>
-            Pending requests
-          </Typography>
-          <Stack spacing={1.25}>
-            {pendingMentor.map((p) => {
-              const name = `${p.fromUser.firstName} ${p.fromUser.lastName}`;
-              return (
-                <Box key={p.id}>
-                  <Stack direction="row" spacing={1} alignItems="center">
-                    <UserAvatar name={name} avatarPath={p.fromUser.avatarPath} size={36} />
-                    <Box sx={{ minWidth: 0, flex: 1 }}>
-                      <Typography variant="body2" fontWeight={600} noWrap>
-                        {name}
-                      </Typography>
-                      <Typography variant="caption" color="text.secondary">
-                        wants to be your {p.kind.toLowerCase()}
-                      </Typography>
-                    </Box>
-                  </Stack>
-                  <Stack direction="row" spacing={1} mt={1}>
-                    <Button
-                      size="small"
-                      variant="contained"
-                      sx={{ minHeight: 36 }}
-                      onClick={() => onRespond?.(p.id, "accept")}
-                    >
-                      Accept
-                    </Button>
-                    <Button
-                      size="small"
-                      sx={{ minHeight: 36 }}
-                      onClick={() => onRespond?.(p.id, "decline")}
-                    >
-                      Decline
-                    </Button>
-                  </Stack>
-                </Box>
-              );
-            })}
-          </Stack>
-        </Paper>
-      )}
-
       <Paper sx={{ p: 1.5 }}>
         <Typography fontWeight={700} mb={1}>
           Suggested people
@@ -179,7 +128,7 @@ export function RightRail({
                     {s.department}
                   </Typography>
                 </Box>
-                <Button size="small" sx={{ minHeight: 36 }} onClick={() => requestBuddy(s.id, "BUDDY")}>
+                <Button size="small" sx={{ minHeight: 36 }} onClick={() => requestBuddy(s.id)}>
                   Buddy
                 </Button>
               </Stack>

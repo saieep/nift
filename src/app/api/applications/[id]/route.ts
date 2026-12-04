@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { ApplicationStatus } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { createNotification } from "@/lib/notifications";
 
 export async function PATCH(
   req: Request,
@@ -28,18 +29,22 @@ export async function PATCH(
     return NextResponse.json({ error: "Only request owner can decide" }, { status: 403 });
   }
 
-  if (action === "accept") {
+  if (action === "accept" || action === "reject") {
     const updated = await prisma.application.update({
       where: { id },
-      data: { status: ApplicationStatus.ACCEPTED },
+      data: {
+        status:
+          action === "accept"
+            ? ApplicationStatus.ACCEPTED
+            : ApplicationStatus.REJECTED,
+      },
     });
-    return NextResponse.json({ application: updated });
-  }
-
-  if (action === "reject") {
-    const updated = await prisma.application.update({
-      where: { id },
-      data: { status: ApplicationStatus.REJECTED },
+    await createNotification({
+      userId: application.applicantId,
+      type: action === "accept" ? "APPLICATION_ACCEPTED" : "APPLICATION_REJECTED",
+      title: action === "accept" ? "Application accepted" : "Application rejected",
+      body: `Your application to “${application.request.title}” was ${action === "accept" ? "accepted" : "rejected"}.`,
+      href: `/requests/${application.requestId}`,
     });
     return NextResponse.json({ application: updated });
   }

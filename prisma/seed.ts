@@ -75,6 +75,7 @@ async function createUser(opts: {
 }
 
 async function main() {
+  await prisma.notification.deleteMany();
   await prisma.message.deleteMany();
   await prisma.conversation.deleteMany();
   await prisma.review.deleteMany();
@@ -338,6 +339,32 @@ async function main() {
       kind: MentorKind.BUDDY,
       status: MentorStatus.ACCEPTED,
     },
+  });
+
+  await prisma.notification.createMany({
+    data: [
+      {
+        userId: kabir.id,
+        type: "APPLICATION_RECEIVED",
+        title: "New application",
+        body: "Aria Mehta applied to “Editorial model for campus courtyard lookbook”",
+        href: `/requests/${openModel.id}`,
+      },
+      {
+        userId: aria.id,
+        type: "MENTOR_REQUEST",
+        title: "New buddy request",
+        body: "Meera Kapoor wants to be your buddy",
+        href: "/network",
+      },
+      {
+        userId: kabir.id,
+        type: "MESSAGE",
+        title: "New chat message",
+        body: "Aria: Hi! Applied for the courtyard lookbook — free Saturday afternoon.",
+        href: "/chat",
+      },
+    ],
   });
 
   console.log("Seed complete.");
