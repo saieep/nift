@@ -1,7 +1,13 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { isImageMime, saveUpload } from "@/lib/uploads";
+import {
+  UploadError,
+  avatarUploadOptions,
+  isAllowedImageMime,
+  isImageMime,
+  saveUpload,
+} from "@/lib/uploads";
 
 export async function POST(req: Request) {
   const session = await auth();
@@ -14,16 +20,26 @@ export async function POST(req: Request) {
   if (!(file instanceof File)) {
     return NextResponse.json({ error: "file required" }, { status: 400 });
   }
-  if (!isImageMime(file.type)) {
-    return NextResponse.json({ error: "Avatar must be an image" }, { status: 400 });
+  if (!isImageMime(file.type) || !isAllowedImageMime(file.type)) {
+    return NextResponse.json({ error: "Avatar must be a JPEG, PNG, WebP, or GIF" }, { status: 400 });
   }
 
-  const saved = await saveUpload(file, `avatars/${session.user.id}`);
-  const user = await prisma.user.update({
-    where: { id: session.user.id },
-    data: { avatarPath: saved.path },
-    select: { id: true, avatarPath: true },
-  });
-
-  return NextResponse.json({ user });
+  try {
+    const saved = await saveUpload(
+      file,
+      `avatars/${session.user.id}`,
+      avatarUploadOptions()
+    );
+    const user = await prisma.user.update({
+      where: { id: session.user.id },
+      data: { avatarPath: saved.path },
+      select: { id: true, avatarPath: true },
+    });
+    return NextResponse.json({ user });
+  } catch (err) {
+    if (err instanceof UploadError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    throw err;
+  }
 }

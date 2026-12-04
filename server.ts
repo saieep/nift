@@ -10,10 +10,12 @@ import { PrismaClient } from "@prisma/client";
 loadEnvConfig(process.cwd());
 
 const dev = process.env.NODE_ENV !== "production";
-const hostname = process.env.HOSTNAME || "localhost";
+// Bind all interfaces for Docker/Fly. Do not use OS HOSTNAME (Fly sets that
+// to the machine name). Override with LISTEN_HOST if needed.
+const listenHost = process.env.LISTEN_HOST || "0.0.0.0";
 const port = Number(process.env.PORT || 3000);
 
-const app = next({ dev, hostname, port });
+const app = next({ dev, hostname: listenHost, port });
 const handle = app.getRequestHandler();
 const prisma = new PrismaClient();
 
@@ -74,7 +76,7 @@ app.prepare().then(() => {
     );
   });
 
-  httpServer.listen(port, () => {
-    console.log(`> NIFT Crew ready on http://${hostname}:${port}`);
+  httpServer.listen(port, listenHost, () => {
+    console.log(`> NIFT Crew ready on http://${listenHost}:${port}`);
   });
 });

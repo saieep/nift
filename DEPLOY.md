@@ -1,0 +1,207 @@
+# Deploy NIFT on Fly.io
+
+Short guide for a **single always-on machine** (about 10 concurrent users, low cost). Works from **Windows**, macOS, or Linux. On Windows, use **PowerShell**, **Windows Terminal**, or **Git Bash**; commands below are the same once `fly` is on your PATH.
+
+The app uses a custom Node server (`server.ts`) with Socket.io, Prisma + SQLite, and a Fly volume for the database and uploads.
+
+---
+
+## 1. Install flyctl
+
+- **Windows (PowerShell):**  
+  `iwr https://fly.io/install.ps1 -useb | iex`
+- **macOS / Linux:**  
+  `curl -L https://fly.io/install.sh | sh`
+- Confirm: `fly version`
+
+Create a free Fly account at [fly.io](https://fly.io) if you do not have one.
+
+## 2. Log in
+
+```bash
+fly auth login
+```
+
+A browser window opens to finish sign-in.
+
+## 3. Launch the app (no deploy yet)
+
+From the **repo root** (where `fly.toml` and `Dockerfile` live):
+
+```bash
+fly launch --no-deploy
+```
+
+- Reuse the existing `fly.toml` / Dockerfile when prompted.
+- Pick an **app name** (must be unique on Fly) and a **region** close to your users.
+- Say **no** to Postgres/Redis — this app uses SQLite on a volume.
+- If Fly rewrites `app` / `primary_region` in `fly.toml`, that is expected.
+
+## 4. Create a persistent volume
+
+Volume name must match `mounts.source` in `fly.toml` (`nift_data`):
+
+```bash
+fly volumes create nift_data --size 3 --region <your-region>
+```
+
+Use the **same region** as the app. 3 GB is enough for SQLite + compressed images for a small campus group.
+
+## 5. Set secrets (never commit these)
+
+Generate a secret and set Auth.js variables:
+
+```bash
+# Any machine with Node:
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+```bash
+fly secrets set AUTH_SECRET="<paste-the-hex-string>"
+fly secrets set NEXTAUTH_URL="https://<your-app>.fly.dev"
+fly secrets set AUTH_URL="https://<your-app>.fly.dev"
+```
+
+Optional demo seed **only if the database has zero users** (off by default):
+
+```bash
+fly secrets set SEED_ON_EMPTY=true
+```
+
+Unset after the first successful boot so later deploys never re-seed:
+
+```bash
+fly secrets unset SEED_ON_EMPTY
+```
+
+## 6. Deploy
+
+```bash
+fly deploy
+```
+
+On boot the container:
+
+1. Ensures `/data/db` and `/data/uploads` exist  
+2. Runs `prisma migrate deploy`  
+3. Optionally seeds if `SEED_ON_EMPTY` is set and the DB is empty  
+4. Starts `npm start` (custom server on `0.0.0.0:$PORT`)
+
+Open: `https://<your-app>.fly.dev`
+
+Health check: `GET /api/health`
+
+## 7. First-run data (if you did not seed)
+
+- **Register** a real `@nift.ac.in` account in the UI, **or**
+- Temporarily set `SEED_ON_EMPTY=true`, redeploy once, then unset it.
+
+Seeded demo password (when seed runs): `password123`  
+Examples: `aria.model@nift.ac.in`, `kabir.photo@nift.ac.in` (see README).
+
+## 8. Custom domain (optional)
+
+```bash
+fly certs add www.example.com
+```
+
+Follow DNS instructions Fly prints. Then update secrets:
+
+```bash
+fly secrets set NEXTAUTH_URL="https://www.example.com" AUTH_URL="https://www.example.com"
+```
+
+## 9. Logs and SSH
+
+```bash
+fly logs
+fly status
+fly ssh console
+```
+
+## 10. Updating the app
+
+```bash
+git pull
+fly deploy
+```
+
+Expect a **brief chat disconnect** while the single machine restarts. SQLite + uploads stay on the volume.
+
+## 11. Backups
+
+### App script (DB + uploads)
+
+On the machine:
+
+```bash
+fly ssh console -C "/app/scripts/backup.sh"
+```
+
+Backup lands under `/app/backups/nift-backup-<timestamp>/` inside the container (ephemeral disk). **Download it** before the machine recycles:
+
+```bash
+fly ssh sftp get /app/backups/<folder-name>
+```
+
+Or open an SFTP session:
+
+```bash
+fly ssh sftp shell
+```
+
+Locally (dev DB + `./uploads`):
+
+```bash
+chmod +x scripts/backup.sh   # once, on macOS/Linux/Git Bash
+DATABASE_URL="file:./prisma/dev.db" UPLOAD_DIR="./uploads" ./scripts/backup.sh
+```
+
+The script prefers `sqlite3 .backup` (consistent snapshot). `sqlite3` is installed in the Docker image.
+
+### Fly volume snapshots
+
+Fly can snapshot volumes (provider-side). In the Fly dashboard: **Volumes → Snapshots**, or see current Fly docs for `fly volumes snapshots`. Snapshots protect against disk loss; the app script is better for taking a portable copy of DB + uploads.
+
+### Restore (overview)
+
+1. Stop or scale down writers if possible: `fly machine stop` / redeploy after restore.  
+2. Upload `prod.db` to `/data/db/prod.db` and extract uploads into `/data/uploads` via `fly ssh sftp` / `fly ssh console`.  
+3. Start the app again (`fly machine start` or `fly deploy`).  
+4. Confirm login and that media URLs still resolve.
+
+## 12. Cost expectations (~\$4–7 / month)
+
+Approximate always-on costs (check [Fly pricing](https://fly.io/docs/about/pricing/) for current numbers):
+
+| Item | Ballpark |
+| --- | --- |
+| shared-cpu-1x · 512 MB RAM · always on | ~\$4–6 / mo |
+| 3 GB volume | under \$1 / mo |
+| Bandwidth | usually tiny for campus use |
+
+Bump memory in `fly.toml` to `1024` (`memory_mb = 1024`) if you see OOM kills under image upload load. Still expect roughly **\$4–7 / mo** in this size band.
+
+## 13. Known limits
+
+- **Single machine** — no multi-region HA; volume is attached to one VM.
+- **Deploys** briefly drop WebSocket chat; clients should reconnect.
+- **SQLite** — fine for ~10 concurrent users; not for heavy write fan-out.
+- **Uploads** — images are compressed server-side (WebP); max **10 MB** per file; JPEG/PNG/WebP/GIF and MP4/WebM only.
+- Secrets like `AUTH_SECRET` must be set with `fly secrets set` — never commit them.
+
+## 14. Local Docker smoke test (optional)
+
+```bash
+docker build -t nift .
+mkdir -p .data/db .data/uploads
+docker run --rm -p 3000:3000 \
+  -e AUTH_SECRET=dev-docker-secret-change-me \
+  -e NEXTAUTH_URL=http://localhost:3000 \
+  -e AUTH_URL=http://localhost:3000 \
+  -e SEED_ON_EMPTY=true \
+  -v "$(pwd)/.data:/data" \
+  nift
+```
+
+On Windows PowerShell, use `${PWD}/.data:/data` for the volume mount. Restart the container with the same `-v` mount to confirm DB + uploads persist.
