@@ -14,17 +14,12 @@ import path from "path";
 
 const prisma = new PrismaClient();
 
-async function ensurePlaceholderAsset(relPath: string) {
-  const full = path.join(process.cwd(), "uploads", relPath);
-  fs.mkdirSync(path.dirname(full), { recursive: true });
+function seedPublic(rel: string) {
+  const full = path.join(process.cwd(), "public", rel);
   if (!fs.existsSync(full)) {
-    const png = Buffer.from(
-      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
-      "base64"
-    );
-    fs.writeFileSync(full, png);
+    throw new Error(`Missing seed asset: public/${rel}`);
   }
-  return relPath;
+  return `/${rel.replace(/\\/g, "/")}`;
 }
 
 async function createUser(opts: {
@@ -36,12 +31,12 @@ async function createUser(opts: {
   semester: number;
   roles: Role[];
   bio: string;
+  avatarFile: string;
+  portfolioFiles: string[];
   gear?: { name: string; description: string }[];
 }) {
   const passwordHash = await bcrypt.hash(opts.password, 10);
-  const slug = opts.email.split("@")[0];
-  const assetPath = await ensurePlaceholderAsset(`seed/${slug}.png`);
-  const avatarPath = await ensurePlaceholderAsset(`avatars/seed-${slug}.png`);
+  const avatarPath = seedPublic(`seed/avatars/${opts.avatarFile}`);
   return prisma.user.create({
     data: {
       email: opts.email,
@@ -56,14 +51,12 @@ async function createUser(opts: {
         create: {
           bio: opts.bio,
           assets: {
-            create: [
-              {
-                path: assetPath,
-                mimeType: "image/png",
-                kind: AssetKind.IMAGE,
-                sortOrder: 0,
-              },
-            ],
+            create: opts.portfolioFiles.map((file, i) => ({
+              path: seedPublic(`seed/portfolio/${file}`),
+              mimeType: "image/jpeg",
+              kind: AssetKind.IMAGE,
+              sortOrder: i,
+            })),
           },
         },
       },
@@ -100,6 +93,8 @@ async function main() {
     semester: 5,
     roles: [Role.MODEL],
     bio: "Editorial and runway model. Comfortable with studio and outdoor shoots.",
+    avatarFile: "avatar-01-aria.jpg",
+    portfolioFiles: ["portfolio-01-leather-editorial.jpg", "portfolio-06-golden-hour.jpg", "portfolio-12-minimal-studio.jpg"],
   });
 
   const kabir = await createUser({
@@ -111,6 +106,8 @@ async function main() {
     semester: 6,
     roles: [Role.PHOTOGRAPHER, Role.CREATIVE_HEAD],
     bio: "Street and editorial photographer. Canon R6 II + primes.",
+    avatarFile: "avatar-02-kabir.jpg",
+    portfolioFiles: ["portfolio-02-campus-street.jpg", "portfolio-04-bts-studio.jpg", "portfolio-09-urban-street.jpg"],
   });
 
   const meera = await createUser({
@@ -122,6 +119,8 @@ async function main() {
     semester: 4,
     roles: [Role.MAKEUP],
     bio: "Soft glam and high-fashion looks. Brand kit available.",
+    avatarFile: "avatar-03-meera.jpg",
+    portfolioFiles: ["portfolio-03-makeup-closeup.jpg", "portfolio-08-bold-makeup.jpg", "portfolio-11-bts-makeup.jpg"],
   });
 
   const dev = await createUser({
@@ -133,6 +132,8 @@ async function main() {
     semester: 7,
     roles: [Role.EDITOR],
     bio: "Photo retouch + short-form video edit. Premiere + Lightroom.",
+    avatarFile: "avatar-04-dev.jpg",
+    portfolioFiles: ["portfolio-13-editing-desk.jpg", "portfolio-07-suit-studio.jpg"],
   });
 
   const ria = await createUser({
@@ -144,11 +145,104 @@ async function main() {
     semester: 3,
     roles: [Role.EQUIPMENT],
     bio: "Campus gear buddy — happy to lend kit for shoots.",
+    avatarFile: "avatar-05-ria.jpg",
+    portfolioFiles: ["portfolio-05-gear-flatlay.jpg", "portfolio-15-lights-gear.jpg", "portfolio-10-accessories.jpg"],
     gear: [
       { name: "Godox SL60", description: "Continuous LED with softbox" },
       { name: "Manfrotto tripod", description: "Lightweight travel tripod" },
       { name: "5-in-1 reflector", description: "Gold/silver/white/black/translucent" },
     ],
+  });
+
+  const isha = await createUser({
+    email: "isha.runway@nift.ac.in",
+    password,
+    firstName: "Isha",
+    lastName: "Bansal",
+    department: "Fashion Design",
+    semester: 4,
+    roles: [Role.MODEL],
+    bio: "Runway and catalogue. Strong posture, quick fittings.",
+    avatarFile: "avatar-06-isha.jpg",
+    portfolioFiles: ["portfolio-14-rain-street.jpg", "portfolio-17-runway-backstage.jpg"],
+  });
+
+  const arjun = await createUser({
+    email: "arjun.street@nift.ac.in",
+    password,
+    firstName: "Arjun",
+    lastName: "Reddy",
+    department: "Fashion Communication",
+    semester: 5,
+    roles: [Role.PHOTOGRAPHER],
+    bio: "Street and dusk documentary. Natural light first.",
+    avatarFile: "avatar-07-arjun.jpg",
+    portfolioFiles: ["portfolio-09-urban-street.jpg", "portfolio-02-campus-street.jpg"],
+  });
+
+  const navya = await createUser({
+    email: "navya.creative@nift.ac.in",
+    password,
+    firstName: "Navya",
+    lastName: "Iyer",
+    department: "Fashion Communication",
+    semester: 6,
+    roles: [Role.CREATIVE_HEAD, Role.EDITOR],
+    bio: "Moodboards, art direction, and look sequencing.",
+    avatarFile: "avatar-08-navya.jpg",
+    portfolioFiles: ["portfolio-16-group-lookbook.jpg", "portfolio-01-leather-editorial.jpg"],
+  });
+
+  const veera = await createUser({
+    email: "veera.model@nift.ac.in",
+    password,
+    firstName: "Veera",
+    lastName: "Malhotra",
+    department: "Knitwear Design",
+    semester: 3,
+    roles: [Role.MODEL],
+    bio: "Menswear and neutrals. Comfortable with long studio days.",
+    avatarFile: "avatar-09-veera.jpg",
+    portfolioFiles: ["portfolio-07-suit-studio.jpg", "portfolio-16-group-lookbook.jpg"],
+  });
+
+  const diya = await createUser({
+    email: "diya.beauty@nift.ac.in",
+    password,
+    firstName: "Diya",
+    lastName: "Sharma",
+    department: "Fashion Design",
+    semester: 5,
+    roles: [Role.MAKEUP, Role.EDITOR],
+    bio: "Beauty editorials and skin-forward retouch notes.",
+    avatarFile: "avatar-10-diya.jpg",
+    portfolioFiles: ["portfolio-03-makeup-closeup.jpg", "portfolio-18-fabric-detail.jpg"],
+  });
+
+  const samir = await createUser({
+    email: "samir.glam@nift.ac.in",
+    password,
+    firstName: "Samir",
+    lastName: "Khan",
+    department: "Fashion Communication",
+    semester: 4,
+    roles: [Role.MAKEUP],
+    bio: "Editorial glam and hair. Loves color stories.",
+    avatarFile: "avatar-11-samir.jpg",
+    portfolioFiles: ["portfolio-08-bold-makeup.jpg", "portfolio-11-bts-makeup.jpg"],
+  });
+
+  const tara = await createUser({
+    email: "tara.accessories@nift.ac.in",
+    password,
+    firstName: "Tara",
+    lastName: "Joshi",
+    department: "Accessory Design",
+    semester: 2,
+    roles: [Role.MODEL, Role.EQUIPMENT],
+    bio: "Accessory model + small props kit for detail shots.",
+    avatarFile: "avatar-12-tara.jpg",
+    portfolioFiles: ["portfolio-10-accessories.jpg", "portfolio-18-fabric-detail.jpg", "portfolio-05-gear-flatlay.jpg"],
   });
 
   const openModel = await prisma.request.create({
@@ -286,32 +380,65 @@ async function main() {
     },
   });
 
-  const shoot1 = await ensurePlaceholderAsset("seed/shoot-courtyard.png");
-  const shoot2 = await ensurePlaceholderAsset("seed/shoot-studio.png");
-
-  await prisma.post.create({
-    data: {
+  const posts: { authorId: string; caption: string; files: string[] }[] = [
+    {
       authorId: kabir.id,
       caption: "Courtyard lookbook test frames — soft afternoon light.",
-      assets: {
-        create: [
-          { path: shoot1, mimeType: "image/png", kind: AssetKind.IMAGE, sortOrder: 0 },
-        ],
-      },
+      files: ["portfolio-02-campus-street.jpg"],
     },
-  });
-
-  await prisma.post.create({
-    data: {
+    {
       authorId: aria.id,
       caption: "Studio neutrals wrap. Thanks Kabir for the calm direction.",
-      assets: {
-        create: [
-          { path: shoot2, mimeType: "image/png", kind: AssetKind.IMAGE, sortOrder: 0 },
-        ],
-      },
+      files: ["portfolio-12-minimal-studio.jpg"],
     },
-  });
+    {
+      authorId: meera.id,
+      caption: "Soft glam close-ups from last night’s beauty desk.",
+      files: ["portfolio-03-makeup-closeup.jpg"],
+    },
+    {
+      authorId: arjun.id,
+      caption: "Urban denim walk — dusk neon spill.",
+      files: ["portfolio-09-urban-street.jpg"],
+    },
+    {
+      authorId: navya.id,
+      caption: "Neutrals group board for the accessory drop.",
+      files: ["portfolio-16-group-lookbook.jpg"],
+    },
+    {
+      authorId: ria.id,
+      caption: "Kit check before weekend loans — softboxes + RGB ready.",
+      files: ["portfolio-15-lights-gear.jpg"],
+    },
+    {
+      authorId: isha.id,
+      caption: "Rain trench frames. Umbrella save the day.",
+      files: ["portfolio-14-rain-street.jpg"],
+    },
+    {
+      authorId: samir.id,
+      caption: "Magenta/orange graphic glam experiment.",
+      files: ["portfolio-08-bold-makeup.jpg"],
+    },
+  ];
+
+  for (const post of posts) {
+    await prisma.post.create({
+      data: {
+        authorId: post.authorId,
+        caption: post.caption,
+        assets: {
+          create: post.files.map((file, i) => ({
+            path: seedPublic(`seed/portfolio/${file}`),
+            mimeType: "image/jpeg",
+            kind: AssetKind.IMAGE,
+            sortOrder: i,
+          })),
+        },
+      },
+    });
+  }
 
   await prisma.mentorRequest.create({
     data: {
@@ -340,9 +467,19 @@ async function main() {
     },
   });
 
+  await prisma.mentorRequest.create({
+    data: {
+      fromUserId: tara.id,
+      toUserId: diya.id,
+      kind: MentorKind.BUDDY,
+      status: MentorStatus.ACCEPTED,
+    },
+  });
+
+  const all = [aria, kabir, meera, dev, ria, isha, arjun, navya, veera, diya, samir, tara];
   console.log("Seed complete.");
   console.log("Demo password for all users:", password);
-  console.log([aria, kabir, meera, dev, ria].map((u) => u.email).join("\n"));
+  console.log(all.map((u) => u.email).join("\n"));
 }
 
 main()

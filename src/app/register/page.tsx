@@ -67,7 +67,7 @@ export default function RegisterPage() {
   return (
     <Box maxWidth={560} mx="auto">
       <Typography variant="h4" mb={1}>
-        Register
+        Join NIFT Crew
       </Typography>
       <Typography color="text.secondary" mb={3}>
         Name, department, semester, and role interests. Email must end with @nift.ac.in.

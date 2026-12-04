@@ -20,6 +20,7 @@ import {
 } from "@mui/material";
 import { ALL_ROLES, ROLE_LABELS } from "@/lib/roles";
 import { UserAvatar } from "@/components/UserAvatar";
+import { mediaUrl } from "@/lib/media";
 import type { Role } from "@prisma/client";
 
 type Asset = { id: string; path: string; mimeType: string; kind: "IMAGE" | "VIDEO" };
@@ -357,26 +358,29 @@ export function ProfileClient({
           </Typography>
         )}
         <Stack direction="row" flexWrap="wrap" gap={1} mb={1.25}>
-          {(user.portfolio?.assets || []).map((a) => (
-            <Box
-              key={a.id}
-              sx={{
-                width: 112,
-                height: 112,
-                borderRadius: 2,
-                overflow: "hidden",
-                border: "1px solid rgba(26,58,74,0.12)",
-                bgcolor: "#ddd",
-              }}
-            >
-              {a.kind === "VIDEO" ? (
-                <video src={`/api/uploads/${a.path}`} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-              ) : (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={`/api/uploads/${a.path}`} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-              )}
-            </Box>
-          ))}
+          {(user.portfolio?.assets || []).map((a) => {
+            const src = mediaUrl(a.path) || "";
+            return (
+              <Box
+                key={a.id}
+                sx={{
+                  width: 112,
+                  height: 112,
+                  borderRadius: 2,
+                  overflow: "hidden",
+                  border: "1px solid rgba(26,22,53,0.12)",
+                  bgcolor: "rgba(26,22,53,0.06)",
+                }}
+              >
+                {a.kind === "VIDEO" ? (
+                  <video src={src} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={src} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                )}
+              </Box>
+            );
+          })}
         </Stack>
         {editable && (
           <Button variant="outlined" component="label" sx={{ minHeight: 44 }}>
