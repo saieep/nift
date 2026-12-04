@@ -34,7 +34,7 @@ export default function LoginPage() {
       setError("Invalid email or password. Use an @nift.ac.in account.");
       return;
     }
-    router.push("/board");
+    router.push("/");
     router.refresh();
   }
 

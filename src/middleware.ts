@@ -36,7 +36,7 @@ export async function middleware(req: NextRequest) {
 
   if (token && (pathname === "/login" || pathname === "/register")) {
     const url = req.nextUrl.clone();
-    url.pathname = "/board";
+    url.pathname = "/";
     return NextResponse.redirect(url);
   }
 

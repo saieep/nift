@@ -42,25 +42,41 @@ enum ApplicationStatus {
   REJECTED
 }
 
+enum MentorKind {
+  BUDDY
+  MENTOR
+}
+
+enum MentorStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
 model User {
-  id           String    @id @default(cuid())
-  email        String    @unique
+  id           String   @id @default(cuid())
+  email        String   @unique
   passwordHash String
   firstName    String
   lastName     String
   department   String
   semester     Int
-  createdAt    DateTime  @default(now())
-  roles        UserRole[]
-  portfolio    Portfolio?
-  ownedGear    OwnedGear[]
-  ownedRequests Request[] @relation("RequestOwner")
-  applications Application[]
-  conversationsAsOwner     Conversation[] @relation("ConversationOwner")
-  conversationsAsApplicant Conversation[] @relation("ConversationApplicant")
-  messages     Message[]
-  reviewsGiven    Review[] @relation("ReviewFrom")
-  reviewsReceived Review[] @relation("ReviewTo")
+  avatarPath   String?
+  createdAt    DateTime @default(now())
+
+  roles                        UserRole[]
+  portfolio                    Portfolio?
+  ownedGear                    OwnedGear[]
+  ownedRequests                Request[]       @relation("RequestOwner")
+  applications                 Application[]
+  conversationsAsOwner         Conversation[]  @relation("ConversationOwner")
+  conversationsAsApplicant     Conversation[]  @relation("ConversationApplicant")
+  messages                     Message[]
+  reviewsGiven                 Review[]        @relation("ReviewFrom")
+  reviewsReceived              Review[]        @relation("ReviewTo")
+  posts                        Post[]
+  mentorRequestsSent           MentorRequest[] @relation("MentorFrom")
+  mentorRequestsReceived       MentorRequest[] @relation("MentorTo")
 }
 
 model UserRole {
@@ -82,13 +98,13 @@ model Portfolio {
 }
 
 model PortfolioAsset {
-  id          String     @id @default(cuid())
+  id          String    @id @default(cuid())
   portfolioId String
   path        String
   mimeType    String
   kind        AssetKind
-  sortOrder   Int        @default(0)
-  portfolio   Portfolio  @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+  sortOrder   Int       @default(0)
+  portfolio   Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
 }
 
 model OwnedGear {
@@ -100,16 +116,49 @@ model OwnedGear {
   user        User    @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
+model Post {
+  id        String      @id @default(cuid())
+  authorId  String
+  caption   String      @default("")
+  createdAt DateTime    @default(now())
+  author    User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  assets    PostAsset[]
+}
+
+model PostAsset {
+  id       String    @id @default(cuid())
+  postId   String
+  path     String
+  mimeType String
+  kind     AssetKind
+  sortOrder Int      @default(0)
+  post     Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+}
+
+model MentorRequest {
+  id         String       @id @default(cuid())
+  fromUserId String
+  toUserId   String
+  kind       MentorKind
+  status     MentorStatus @default(PENDING)
+  createdAt  DateTime     @default(now())
+  fromUser   User         @relation("MentorFrom", fields: [fromUserId], references: [id], onDelete: Cascade)
+  toUser     User         @relation("MentorTo", fields: [toUserId], references: [id], onDelete: Cascade)
+
+  @@unique([fromUserId, toUserId, kind])
+  @@index([toUserId, status])
+}
+
 model Request {
-  id               String           @id @default(cuid())
+  id               String        @id @default(cuid())
   ownerId          String
   type             RequestType
   title            String
-  status           RequestStatus    @default(OPEN)
+  status           RequestStatus @default(OPEN)
   requirementsJson String
-  createdAt        DateTime         @default(now())
+  createdAt        DateTime      @default(now())
   completedAt      DateTime?
-  owner            User             @relation("RequestOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  owner            User          @relation("RequestOwner", fields: [ownerId], references: [id], onDelete: Cascade)
   applications     Application[]
   conversations    Conversation[]
   reviews          Review[]
@@ -129,15 +178,17 @@ model Application {
 }
 
 model Conversation {
-  id          String    @id @default(cuid())
-  requestId   String
-  ownerId     String
-  applicantId String
-  createdAt   DateTime  @default(now())
-  request     Request   @relation(fields: [requestId], references: [id], onDelete: Cascade)
-  owner       User      @relation("ConversationOwner", fields: [ownerId], references: [id], onDelete: Cascade)
-  applicant   User      @relation("ConversationApplicant", fields: [applicantId], references: [id], onDelete: Cascade)
-  messages    Message[]
+  id                  String    @id @default(cuid())
+  requestId           String
+  ownerId             String
+  applicantId         String
+  createdAt           DateTime  @default(now())
+  ownerLastReadAt     DateTime?
+  applicantLastReadAt DateTime?
+  request             Request   @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  owner               User      @relation("ConversationOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  applicant           User      @relation("ConversationApplicant", fields: [applicantId], references: [id], onDelete: Cascade)
+  messages            Message[]
 
   @@unique([requestId, applicantId])
 }

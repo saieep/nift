@@ -28,10 +28,21 @@ export async function GET(
   if (access === null) return NextResponse.json({ error: "Not found" }, { status: 404 });
   if (access === false) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
+  const now = new Date();
+  await prisma.conversation.update({
+    where: { id },
+    data:
+      access.ownerId === session.user.id
+        ? { ownerLastReadAt: now }
+        : { applicantLastReadAt: now },
+  });
+
   const messages = await prisma.message.findMany({
     where: { conversationId: id },
     include: {
-      sender: { select: { id: true, firstName: true, lastName: true } },
+      sender: {
+        select: { id: true, firstName: true, lastName: true, avatarPath: true },
+      },
     },
     orderBy: { createdAt: "asc" },
   });

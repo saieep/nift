@@ -1,11 +1,14 @@
-import { redirect } from "next/navigation";
 import { Box, Button, Stack, Typography } from "@mui/material";
 import Link from "next/link";
 import { getSessionUser } from "@/lib/session";
+import { HomeFeed } from "@/components/HomeFeed";
 
 export default async function HomePage() {
   const user = await getSessionUser();
-  if (user) redirect("/board");
+
+  if (user) {
+    return <HomeFeed currentUserId={user.id} />;
+  }
 
   return (
     <Box
@@ -14,7 +17,8 @@ export default async function HomePage() {
         display: "flex",
         flexDirection: "column",
         justifyContent: "center",
-        gap: 3,
+        gap: 2.5,
+        py: 4,
       }}
     >
       <Typography variant="h2" component="h1" sx={{ letterSpacing: "-0.02em", maxWidth: 520 }}>
@@ -24,10 +28,10 @@ export default async function HomePage() {
         Coordinate campus shoots — find models, photographers, makeup, editors, and gear.
       </Typography>
       <Stack direction="row" spacing={2}>
-        <Button component={Link} href="/register" variant="contained" size="large">
+        <Button component={Link} href="/register" variant="contained" size="large" sx={{ minHeight: 48 }}>
           Create account
         </Button>
-        <Button component={Link} href="/login" variant="outlined" size="large">
+        <Button component={Link} href="/login" variant="outlined" size="large" sx={{ minHeight: 48 }}>
           Log in
         </Button>
       </Stack>

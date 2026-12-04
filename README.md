@@ -1,6 +1,6 @@
 # NIFT — campus shoot coordination
 
-Local-first PWA for NIFT students to post shoot requests, apply with a portfolio, chat privately, and leave reviews after a shoot is completed.
+Local-first PWA for NIFT students to coordinate shoots: home feed of people + photoshoot posts, typed requests, private chat, buddy/mentor links, and reviews.
 
 ## Stack
 
@@ -9,14 +9,14 @@ Local-first PWA for NIFT students to post shoot requests, apply with a portfolio
 - Prisma + SQLite
 - Auth.js (email + password, `@nift.ac.in` allowlist)
 - Socket.io private chat
-- Local `uploads/` for portfolio media
+- Local `uploads/` for portfolio, avatars, and shoot media
 
 ## Setup
 
 ```bash
 cp .env.example .env
 npm install
-npx prisma migrate dev --name init
+npx prisma migrate dev
 npm run db:seed
 npm run dev
 ```
@@ -53,16 +53,21 @@ All seeded users share password `password123`:
 | `dev.editor@nift.ac.in` | Editor |
 | `ria.gear@nift.ac.in` | Equipment (+ owned gear) |
 
-Seed also creates sample open requests, one completed request with reviews, and a chat thread.
+Seed also creates sample open requests, shoot posts, buddy/mentor links, one completed request with reviews, and a chat thread.
 
-## MVP flows
+## App layout
+
+- **Desktop:** LinkedIn-style 3 columns — left mini-profile + nav, center feed, right messages / suggested people / pending buddy-mentor requests
+- **Mobile:** single-column feed, bottom nav (Home, Requests, Messages, Profile), drawers for left/right panels
+
+## Main flows
 
 1. Register with name, department, semester, and multi-select roles (`@nift.ac.in` only)
-2. Build profile portfolio (required before apply) and list owned gear
-3. Browse the request board / create typed requests (model, photographer, makeup, editor, equipment)
-4. Apply → private chat opens; owner can accept many or reject
-5. Owner marks complete or cancel (cancel deletes related chats)
-6. After complete, participants leave star + text reviews
+2. Set a profile picture, portfolio (required before apply), and owned gear
+3. Home feed: browse/search members by role/department, share shoot posts, see request highlights
+4. Request board / create typed requests; apply → private chat; owner accept-many / reject
+5. Buddy or mentor requests (accept/decline); shown on profiles and network page
+6. Owner marks complete or cancel (cancel deletes related chats); reviews after complete
 
 ## Scripts
 
@@ -79,4 +84,3 @@ Seed also creates sample open requests, one completed request with reviews, and 
 - Auth secret (`AUTH_SECRET`) and SQLite DB are local-only for development
 - No paid cloud services required
 - Favicon lives at `src/app/favicon.ico` (App Router); do not also add `public/favicon.ico`
-

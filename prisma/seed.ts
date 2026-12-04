@@ -1,4 +1,13 @@
-import { PrismaClient, Role, RequestType, RequestStatus, ApplicationStatus, AssetKind } from "@prisma/client";
+import {
+  PrismaClient,
+  Role,
+  RequestType,
+  RequestStatus,
+  ApplicationStatus,
+  AssetKind,
+  MentorKind,
+  MentorStatus,
+} from "@prisma/client";
 import bcrypt from "bcryptjs";
 import fs from "fs";
 import path from "path";
@@ -9,7 +18,6 @@ async function ensurePlaceholderAsset(relPath: string) {
   const full = path.join(process.cwd(), "uploads", relPath);
   fs.mkdirSync(path.dirname(full), { recursive: true });
   if (!fs.existsSync(full)) {
-    // Minimal valid 1x1 PNG
     const png = Buffer.from(
       "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
       "base64"
@@ -31,7 +39,9 @@ async function createUser(opts: {
   gear?: { name: string; description: string }[];
 }) {
   const passwordHash = await bcrypt.hash(opts.password, 10);
-  const assetPath = await ensurePlaceholderAsset(`seed/${opts.email.split("@")[0]}.png`);
+  const slug = opts.email.split("@")[0];
+  const assetPath = await ensurePlaceholderAsset(`seed/${slug}.png`);
+  const avatarPath = await ensurePlaceholderAsset(`avatars/seed-${slug}.png`);
   return prisma.user.create({
     data: {
       email: opts.email,
@@ -40,6 +50,7 @@ async function createUser(opts: {
       lastName: opts.lastName,
       department: opts.department,
       semester: opts.semester,
+      avatarPath,
       roles: { create: opts.roles.map((role) => ({ role })) },
       portfolio: {
         create: {
@@ -69,6 +80,9 @@ async function main() {
   await prisma.review.deleteMany();
   await prisma.application.deleteMany();
   await prisma.request.deleteMany();
+  await prisma.postAsset.deleteMany();
+  await prisma.post.deleteMany();
+  await prisma.mentorRequest.deleteMany();
   await prisma.portfolioAsset.deleteMany();
   await prisma.portfolio.deleteMany();
   await prisma.ownedGear.deleteMany();
@@ -272,11 +286,63 @@ async function main() {
     },
   });
 
+  const shoot1 = await ensurePlaceholderAsset("seed/shoot-courtyard.png");
+  const shoot2 = await ensurePlaceholderAsset("seed/shoot-studio.png");
+
+  await prisma.post.create({
+    data: {
+      authorId: kabir.id,
+      caption: "Courtyard lookbook test frames — soft afternoon light.",
+      assets: {
+        create: [
+          { path: shoot1, mimeType: "image/png", kind: AssetKind.IMAGE, sortOrder: 0 },
+        ],
+      },
+    },
+  });
+
+  await prisma.post.create({
+    data: {
+      authorId: aria.id,
+      caption: "Studio neutrals wrap. Thanks Kabir for the calm direction.",
+      assets: {
+        create: [
+          { path: shoot2, mimeType: "image/png", kind: AssetKind.IMAGE, sortOrder: 0 },
+        ],
+      },
+    },
+  });
+
+  await prisma.mentorRequest.create({
+    data: {
+      fromUserId: aria.id,
+      toUserId: kabir.id,
+      kind: MentorKind.MENTOR,
+      status: MentorStatus.ACCEPTED,
+    },
+  });
+
+  await prisma.mentorRequest.create({
+    data: {
+      fromUserId: meera.id,
+      toUserId: aria.id,
+      kind: MentorKind.BUDDY,
+      status: MentorStatus.PENDING,
+    },
+  });
+
+  await prisma.mentorRequest.create({
+    data: {
+      fromUserId: ria.id,
+      toUserId: kabir.id,
+      kind: MentorKind.BUDDY,
+      status: MentorStatus.ACCEPTED,
+    },
+  });
+
   console.log("Seed complete.");
   console.log("Demo password for all users:", password);
-  console.log(
-    [aria, kabir, meera, dev, ria].map((u) => u.email).join("\n")
-  );
+  console.log([aria, kabir, meera, dev, ria].map((u) => u.email).join("\n"));
 }
 
 main()

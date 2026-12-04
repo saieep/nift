@@ -20,7 +20,7 @@ export const theme = createTheme({
     h6: { fontFamily: "var(--font-fraunces), Georgia, serif", fontWeight: 600 },
     button: { textTransform: "none", fontWeight: 600 },
   },
-  shape: { borderRadius: 10 },
+  shape: { borderRadius: 12 },
   components: {
     MuiButton: {
       styleOverrides: {
@@ -30,8 +30,14 @@ export const theme = createTheme({
     MuiPaper: {
       defaultProps: { elevation: 0 },
       styleOverrides: {
-        root: { border: "1px solid rgba(26,58,74,0.08)" },
+        root: {
+          border: "1px solid rgba(26,58,74,0.08)",
+          backgroundImage: "none",
+        },
       },
+    },
+    MuiContainer: {
+      defaultProps: { maxWidth: false },
     },
   },
 });

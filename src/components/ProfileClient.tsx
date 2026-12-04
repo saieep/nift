@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
   Alert,
   Box,
@@ -18,6 +19,7 @@ import {
   Typography,
 } from "@mui/material";
 import { ALL_ROLES, ROLE_LABELS } from "@/lib/roles";
+import { UserAvatar } from "@/components/UserAvatar";
 import type { Role } from "@prisma/client";
 
 type Asset = { id: string; path: string; mimeType: string; kind: "IMAGE" | "VIDEO" };
@@ -28,9 +30,24 @@ type Review = {
   text: string;
   fromUser: { firstName: string; lastName: string };
 };
+type RelationPerson = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  avatarPath: string | null;
+  department?: string;
+};
+type Relation = {
+  id: string;
+  kind: "BUDDY" | "MENTOR";
+  status: string;
+  fromUser: RelationPerson;
+  toUser: RelationPerson;
+};
 
 type Props = {
   editable: boolean;
+  currentUserId: string;
   user: {
     id: string;
     email: string;
@@ -38,15 +55,23 @@ type Props = {
     lastName: string;
     department: string;
     semester: number;
+    avatarPath: string | null;
     roles: { role: Role }[];
     portfolio: { bio: string; assets: Asset[] } | null;
     ownedGear: Gear[];
     reviewsReceived: Review[];
   };
   averageStars: number | null;
+  relations: Relation[];
 };
 
-export function ProfileClient({ editable, user, averageStars }: Props) {
+export function ProfileClient({
+  editable,
+  currentUserId,
+  user,
+  averageStars,
+  relations,
+}: Props) {
   const router = useRouter();
   const [bio, setBio] = useState(user.portfolio?.bio || "");
   const [roles, setRoles] = useState<Role[]>(user.roles.map((r) => r.role));
@@ -54,6 +79,15 @@ export function ProfileClient({ editable, user, averageStars }: Props) {
   const [gearDesc, setGearDesc] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+
+  const name = `${user.firstName} ${user.lastName}`;
+  const accepted = relations.filter((r) => r.status === "ACCEPTED");
+  const buddies = accepted.filter((r) => r.kind === "BUDDY");
+  const mentors = accepted.filter((r) => r.kind === "MENTOR");
+
+  function other(rel: Relation) {
+    return rel.fromUser.id === user.id ? rel.toUser : rel.fromUser;
+  }
 
   async function saveProfile(e: FormEvent) {
     e.preventDefault();
@@ -78,6 +112,20 @@ export function ProfileClient({ editable, user, averageStars }: Props) {
       return;
     }
     setMessage("Profile saved");
+    router.refresh();
+  }
+
+  async function uploadAvatar(file: File) {
+    setError("");
+    const fd = new FormData();
+    fd.append("file", file);
+    const res = await fetch("/api/profile/avatar", { method: "POST", body: fd });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      setError(data.error || "Avatar upload failed");
+      return;
+    }
+    setMessage("Profile picture updated");
     router.refresh();
   }
 
@@ -126,67 +174,149 @@ export function ProfileClient({ editable, user, averageStars }: Props) {
     router.refresh();
   }
 
+  async function sendRelation(kind: "BUDDY" | "MENTOR") {
+    setError("");
+    const res = await fetch("/api/mentor-requests", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ toUserId: user.id, kind }),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      setError(data.error || "Request failed");
+      return;
+    }
+    setMessage(`${kind === "BUDDY" ? "Buddy" : "Mentor"} request sent`);
+    router.refresh();
+  }
+
   return (
-    <Stack spacing={3}>
+    <Stack spacing={1.5}>
       {error && <Alert severity="error">{error}</Alert>}
       {message && <Alert severity="success">{message}</Alert>}
 
-      <Paper sx={{ p: 3 }}>
-        <Stack direction="row" justifyContent="space-between" alignItems="start" gap={2}>
-          <Box>
-            <Typography variant="h4">
-              {user.firstName} {user.lastName}
-            </Typography>
-            <Typography color="text.secondary">
-              {user.department} · Sem {user.semester}
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              {user.email}
-            </Typography>
-          </Box>
-          {averageStars != null && (
-            <Stack alignItems="flex-end">
-              <Rating value={averageStars} precision={0.1} readOnly />
-              <Typography variant="caption">{averageStars.toFixed(1)} avg</Typography>
+      <Paper sx={{ p: 1.5 }}>
+        <Stack direction="row" spacing={1.5} alignItems="flex-start">
+          <Stack alignItems="center" spacing={1}>
+            <UserAvatar name={name} avatarPath={user.avatarPath} size={84} />
+            {editable && (
+              <Button component="label" size="small" sx={{ minHeight: 36 }}>
+                Change
+                <input
+                  hidden
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) void uploadAvatar(f);
+                  }}
+                />
+              </Button>
+            )}
+          </Stack>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Stack direction="row" justifyContent="space-between" gap={1} flexWrap="wrap">
+              <Box>
+                <Typography variant="h5">{name}</Typography>
+                <Typography color="text.secondary">
+                  {user.department} · Sem {user.semester}
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  {user.email}
+                </Typography>
+              </Box>
+              {averageStars != null && (
+                <Stack alignItems="flex-end">
+                  <Rating value={averageStars} precision={0.1} readOnly size="small" />
+                  <Typography variant="caption">{averageStars.toFixed(1)} avg</Typography>
+                </Stack>
+              )}
             </Stack>
-          )}
+            <Stack direction="row" spacing={0.5} mt={1} flexWrap="wrap" useFlexGap>
+              {user.roles.map((r) => (
+                <Chip key={r.role} label={ROLE_LABELS[r.role]} size="small" />
+              ))}
+            </Stack>
+            {!editable && user.id !== currentUserId && (
+              <Stack direction="row" spacing={1} mt={1.25}>
+                <Button variant="contained" size="small" sx={{ minHeight: 40 }} onClick={() => sendRelation("BUDDY")}>
+                  Request buddy
+                </Button>
+                <Button variant="outlined" size="small" sx={{ minHeight: 40 }} onClick={() => sendRelation("MENTOR")}>
+                  Request mentor
+                </Button>
+              </Stack>
+            )}
+          </Box>
         </Stack>
-        <Stack direction="row" spacing={1} mt={2} flexWrap="wrap">
-          {user.roles.map((r) => (
-            <Chip key={r.role} label={ROLE_LABELS[r.role]} size="small" />
-          ))}
+      </Paper>
+
+      <Paper sx={{ p: 1.5 }}>
+        <Typography fontWeight={700} mb={1}>
+          Buddy / mentor
+        </Typography>
+        <Stack spacing={1}>
+          {mentors.length === 0 && buddies.length === 0 && (
+            <Typography variant="body2" color="text.secondary">
+              No accepted buddy or mentor links yet.
+            </Typography>
+          )}
+          {mentors.map((m) => {
+            const p = other(m);
+            const n = `${p.firstName} ${p.lastName}`;
+            return (
+              <Stack key={m.id} direction="row" spacing={1} alignItems="center">
+                <UserAvatar name={n} avatarPath={p.avatarPath} size={36} />
+                <Typography
+                  component={Link}
+                  href={`/profile/${p.id}`}
+                  variant="body2"
+                  fontWeight={600}
+                  sx={{ textDecoration: "none", color: "inherit", flex: 1 }}
+                >
+                  {n}
+                </Typography>
+                <Chip size="small" label="Mentor" />
+              </Stack>
+            );
+          })}
+          {buddies.map((m) => {
+            const p = other(m);
+            const n = `${p.firstName} ${p.lastName}`;
+            return (
+              <Stack key={m.id} direction="row" spacing={1} alignItems="center">
+                <UserAvatar name={n} avatarPath={p.avatarPath} size={36} />
+                <Typography
+                  component={Link}
+                  href={`/profile/${p.id}`}
+                  variant="body2"
+                  fontWeight={600}
+                  sx={{ textDecoration: "none", color: "inherit", flex: 1 }}
+                >
+                  {n}
+                </Typography>
+                <Chip size="small" label="Buddy" color="secondary" />
+              </Stack>
+            );
+          })}
         </Stack>
       </Paper>
 
       {editable && (
-        <Paper sx={{ p: 3 }} component="form" onSubmit={saveProfile}>
-          <Typography variant="h6" mb={2}>
+        <Paper sx={{ p: 1.5 }} component="form" onSubmit={saveProfile}>
+          <Typography fontWeight={700} mb={1.25}>
             Edit profile
           </Typography>
-          <Stack spacing={2}>
-            <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-              <TextField name="firstName" label="First name" defaultValue={user.firstName} required fullWidth />
-              <TextField name="lastName" label="Last name" defaultValue={user.lastName} required fullWidth />
+          <Stack spacing={1.25}>
+            <Stack direction={{ xs: "column", sm: "row" }} spacing={1.25}>
+              <TextField name="firstName" label="First name" defaultValue={user.firstName} required fullWidth size="small" />
+              <TextField name="lastName" label="Last name" defaultValue={user.lastName} required fullWidth size="small" />
             </Stack>
-            <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-              <TextField name="department" label="Department" defaultValue={user.department} required fullWidth />
-              <TextField
-                name="semester"
-                label="Semester"
-                type="number"
-                defaultValue={user.semester}
-                required
-                fullWidth
-              />
+            <Stack direction={{ xs: "column", sm: "row" }} spacing={1.25}>
+              <TextField name="department" label="Department" defaultValue={user.department} required fullWidth size="small" />
+              <TextField name="semester" label="Semester" type="number" defaultValue={user.semester} required fullWidth size="small" />
             </Stack>
-            <TextField
-              label="Bio"
-              value={bio}
-              onChange={(e) => setBio(e.target.value)}
-              multiline
-              minRows={3}
-              fullWidth
-            />
+            <TextField label="Bio" value={bio} onChange={(e) => setBio(e.target.value)} multiline minRows={3} fullWidth size="small" />
             <FormGroup row>
               {ALL_ROLES.map((role) => (
                 <FormControlLabel
@@ -196,9 +326,7 @@ export function ProfileClient({ editable, user, averageStars }: Props) {
                       checked={roles.includes(role)}
                       onChange={() =>
                         setRoles((prev) =>
-                          prev.includes(role)
-                            ? prev.filter((r) => r !== role)
-                            : [...prev, role]
+                          prev.includes(role) ? prev.filter((r) => r !== role) : [...prev, role]
                         )
                       }
                     />
@@ -207,34 +335,34 @@ export function ProfileClient({ editable, user, averageStars }: Props) {
                 />
               ))}
             </FormGroup>
-            <Button type="submit" variant="contained">
+            <Button type="submit" variant="contained" sx={{ minHeight: 44 }}>
               Save profile
             </Button>
           </Stack>
         </Paper>
       )}
 
-      <Paper sx={{ p: 3 }}>
-        <Typography variant="h6" mb={1}>
+      <Paper sx={{ p: 1.5 }}>
+        <Typography fontWeight={700} mb={1}>
           Portfolio
         </Typography>
         {!editable && (
-          <Typography color="text.secondary" mb={2}>
+          <Typography color="text.secondary" mb={1.25}>
             {user.portfolio?.bio || "No bio yet."}
           </Typography>
         )}
         {editable && (
-          <Typography variant="body2" color="text.secondary" mb={2}>
+          <Typography variant="body2" color="text.secondary" mb={1.25}>
             Upload at least one photo/video before applying to requests.
           </Typography>
         )}
-        <Stack direction="row" flexWrap="wrap" gap={1.5} mb={2}>
+        <Stack direction="row" flexWrap="wrap" gap={1} mb={1.25}>
           {(user.portfolio?.assets || []).map((a) => (
             <Box
               key={a.id}
               sx={{
-                width: 120,
-                height: 120,
+                width: 112,
+                height: 112,
                 borderRadius: 2,
                 overflow: "hidden",
                 border: "1px solid rgba(26,58,74,0.12)",
@@ -245,17 +373,13 @@ export function ProfileClient({ editable, user, averageStars }: Props) {
                 <video src={`/api/uploads/${a.path}`} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
               ) : (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={`/api/uploads/${a.path}`}
-                  alt=""
-                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                />
+                <img src={`/api/uploads/${a.path}`} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
               )}
             </Box>
           ))}
         </Stack>
         {editable && (
-          <Button variant="outlined" component="label">
+          <Button variant="outlined" component="label" sx={{ minHeight: 44 }}>
             Upload media
             <input
               hidden
@@ -270,16 +394,16 @@ export function ProfileClient({ editable, user, averageStars }: Props) {
         )}
       </Paper>
 
-      <Paper sx={{ p: 3 }}>
-        <Typography variant="h6" mb={2}>
+      <Paper id="gear" sx={{ p: 1.5 }}>
+        <Typography fontWeight={700} mb={1}>
           Gear I own
         </Typography>
-        <Stack spacing={1.5} mb={2}>
+        <Stack spacing={1} mb={1.25}>
           {user.ownedGear.length === 0 && (
             <Typography color="text.secondary">No gear listed.</Typography>
           )}
           {user.ownedGear.map((g) => (
-            <Stack key={g.id} direction="row" justifyContent="space-between" alignItems="center" gap={2}>
+            <Stack key={g.id} direction="row" justifyContent="space-between" alignItems="center" gap={1}>
               <Box>
                 <Typography fontWeight={600}>
                   {g.name} {!g.available && "(unavailable)"}
@@ -294,7 +418,7 @@ export function ProfileClient({ editable, user, averageStars }: Props) {
                     control={<Switch checked={g.available} onChange={() => toggleGear(g)} />}
                     label="Available"
                   />
-                  <Button size="small" onClick={() => removeGear(g.id)}>
+                  <Button size="small" onClick={() => removeGear(g.id)} sx={{ minHeight: 36 }}>
                     Remove
                   </Button>
                 </Stack>
@@ -304,30 +428,20 @@ export function ProfileClient({ editable, user, averageStars }: Props) {
         </Stack>
         {editable && (
           <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
-            <TextField
-              label="Gear name"
-              value={gearName}
-              onChange={(e) => setGearName(e.target.value)}
-              fullWidth
-            />
-            <TextField
-              label="Description"
-              value={gearDesc}
-              onChange={(e) => setGearDesc(e.target.value)}
-              fullWidth
-            />
-            <Button variant="contained" onClick={addGear} disabled={!gearName}>
+            <TextField label="Gear name" value={gearName} onChange={(e) => setGearName(e.target.value)} fullWidth size="small" />
+            <TextField label="Description" value={gearDesc} onChange={(e) => setGearDesc(e.target.value)} fullWidth size="small" />
+            <Button variant="contained" onClick={addGear} disabled={!gearName} sx={{ minHeight: 40 }}>
               Add
             </Button>
           </Stack>
         )}
       </Paper>
 
-      <Paper sx={{ p: 3 }}>
-        <Typography variant="h6" mb={2}>
+      <Paper sx={{ p: 1.5 }}>
+        <Typography fontWeight={700} mb={1}>
           Reviews received
         </Typography>
-        <Stack spacing={1.5}>
+        <Stack spacing={1}>
           {user.reviewsReceived.length === 0 && (
             <Typography color="text.secondary">No reviews yet.</Typography>
           )}

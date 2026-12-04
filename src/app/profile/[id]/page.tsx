@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { requireSessionUser } from "@/lib/session";
-import { prisma } from "@/lib/prisma";
 import { ProfileClient } from "@/components/ProfileClient";
+import { getProfileBundle } from "@/lib/profile-data";
 
 export default async function PublicProfilePage({
   params,
@@ -10,36 +10,16 @@ export default async function PublicProfilePage({
 }) {
   const me = await requireSessionUser();
   const { id } = await params;
-
-  if (id === me.id) {
-    // same page content; keep URL distinct but reuse query
-  }
-
-  const user = await prisma.user.findUnique({
-    where: { id },
-    include: {
-      roles: true,
-      portfolio: { include: { assets: { orderBy: { sortOrder: "asc" } } } },
-      ownedGear: { orderBy: { name: "asc" } },
-      reviewsReceived: {
-        include: { fromUser: { select: { firstName: true, lastName: true } } },
-        orderBy: { createdAt: "desc" },
-      },
-    },
-  });
-
-  if (!user) notFound();
-
-  const averageStars =
-    user.reviewsReceived.length === 0
-      ? null
-      : user.reviewsReceived.reduce((s, r) => s + r.stars, 0) / user.reviewsReceived.length;
+  const bundle = await getProfileBundle(id);
+  if (!bundle) notFound();
 
   return (
     <ProfileClient
-      editable={user.id === me.id}
-      user={user}
-      averageStars={averageStars}
+      editable={bundle.user.id === me.id}
+      currentUserId={me.id}
+      user={bundle.user}
+      averageStars={bundle.averageStars}
+      relations={bundle.relations}
     />
   );
 }
