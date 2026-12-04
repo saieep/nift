@@ -3,7 +3,6 @@ import { MentorKind, MentorStatus } from "@prisma/client";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { createNotification } from "@/lib/notifications";
 
 export async function GET(req: Request) {
   const session = await auth();
@@ -133,30 +132,16 @@ export async function POST(req: Request) {
       },
     });
 
-    const from = await prisma.user.findUnique({
-      where: { id: session.user.id },
-      select: { firstName: true, lastName: true },
-    });
-    const who = from ? `${from.firstName} ${from.lastName}` : "Someone";
-    const kindLabel = data.kind.toLowerCase();
-
     if (existing) {
       if (existing.status === MentorStatus.PENDING || existing.status === MentorStatus.ACCEPTED) {
         return NextResponse.json(
-          { error: `Already ${existing.status.toLowerCase()} for this ${kindLabel}` },
+          { error: `Already ${existing.status.toLowerCase()} for this ${data.kind.toLowerCase()}` },
           { status: 409 }
         );
       }
       const updated = await prisma.mentorRequest.update({
         where: { id: existing.id },
         data: { status: MentorStatus.PENDING, createdAt: new Date() },
-      });
-      await createNotification({
-        userId: data.toUserId,
-        type: "MENTOR_REQUEST",
-        title: `New ${kindLabel} request`,
-        body: `${who} wants to be your ${kindLabel}`,
-        href: "/network",
       });
       return NextResponse.json({ request: updated }, { status: 200 });
     }
@@ -168,13 +153,6 @@ export async function POST(req: Request) {
         kind: data.kind as MentorKind,
         status: MentorStatus.PENDING,
       },
-    });
-    await createNotification({
-      userId: data.toUserId,
-      type: "MENTOR_REQUEST",
-      title: `New ${kindLabel} request`,
-      body: `${who} wants to be your ${kindLabel}`,
-      href: "/network",
     });
     return NextResponse.json({ request }, { status: 201 });
   } catch (err) {

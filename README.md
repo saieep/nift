@@ -57,10 +57,8 @@ Seed also creates sample open requests, shoot posts, buddy/mentor links, one com
 
 ## App layout
 
-- **Header:** notifications bell, global search, quick create (+ request / shoot post), avatar menu (profile / sign out); **mobile-only** messages icon (opens chat drawer)
-- **Desktop:** LinkedIn-style 3 columns — left mini-profile + nav shortcuts, center feed, right messages + suggested people
-- **Mobile:** single-column feed, bottom nav (Home, Requests, Network, Profile), drawers for left/right panels
-- Nav actions are not duplicated across header / left / right / bottom
+- **Desktop:** LinkedIn-style 3 columns — left mini-profile + nav, center feed, right messages / suggested people / pending buddy-mentor requests
+- **Mobile:** single-column feed, bottom nav (Home, Requests, Messages, Profile), drawers for left/right panels
 
 ## Main flows
 

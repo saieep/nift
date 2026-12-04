@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { createNotification } from "@/lib/notifications";
 
 async function canAccess(conversationId: string, userId: string) {
   const conversation = await prisma.conversation.findUnique({
@@ -78,17 +77,8 @@ export async function POST(
         body: data.body.trim(),
       },
       include: {
-        sender: { select: { id: true, firstName: true, lastName: true, avatarPath: true } },
+        sender: { select: { id: true, firstName: true, lastName: true } },
       },
-    });
-    const recipientId =
-      access.ownerId === session.user.id ? access.applicantId : access.ownerId;
-    await createNotification({
-      userId: recipientId,
-      type: "MESSAGE",
-      title: "New chat message",
-      body: `${message.sender.firstName}: ${data.body.trim().slice(0, 120)}`,
-      href: `/chat/${id}`,
     });
     return NextResponse.json({ message }, { status: 201 });
   } catch (err) {

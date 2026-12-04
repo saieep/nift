@@ -63,20 +63,6 @@ app.prepare().then(() => {
             },
           });
 
-          const recipientId =
-            conversation.ownerId === userId
-              ? conversation.applicantId
-              : conversation.ownerId;
-          await prisma.notification.create({
-            data: {
-              userId: recipientId,
-              type: "MESSAGE",
-              title: "New chat message",
-              body: `${message.sender.firstName}: ${body.trim().slice(0, 120)}`,
-              href: `/chat/${conversationId}`,
-            },
-          });
-
           io.to(`conversation:${conversationId}`).emit("message", {
             ...message,
             createdAt: message.createdAt.toISOString(),

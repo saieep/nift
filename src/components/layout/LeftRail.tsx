@@ -4,7 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Box,
+  Button,
   Chip,
+  Divider,
   List,
   ListItemButton,
   ListItemIcon,
@@ -13,10 +15,12 @@ import {
   Stack,
   Typography,
 } from "@mui/material";
+import HomeOutlinedIcon from "@mui/icons-material/HomeOutlined";
 import AssignmentOutlinedIcon from "@mui/icons-material/AssignmentOutlined";
 import PhotoLibraryOutlinedIcon from "@mui/icons-material/PhotoLibraryOutlined";
 import PeopleOutlineIcon from "@mui/icons-material/PeopleOutline";
 import BuildOutlinedIcon from "@mui/icons-material/BuildOutlined";
+import AddCircleOutlineIcon from "@mui/icons-material/AddCircleOutline";
 import { ROLE_LABELS } from "@/lib/roles";
 import { UserAvatar } from "@/components/UserAvatar";
 import type { Role } from "@prisma/client";
@@ -33,8 +37,8 @@ export type SidebarMe = {
   _count: { ownedRequests: number; posts: number };
 };
 
-/** Left rail shortcuts only — create / search / sign-out live in the header. */
 const nav = [
+  { href: "/", label: "Home", icon: <HomeOutlinedIcon fontSize="small" /> },
   { href: "/board", label: "Requests", icon: <AssignmentOutlinedIcon fontSize="small" /> },
   { href: "/requests/mine", label: "My requests", icon: <AssignmentOutlinedIcon fontSize="small" /> },
   { href: "/profile", label: "Portfolio", icon: <PhotoLibraryOutlinedIcon fontSize="small" /> },
@@ -42,13 +46,7 @@ const nav = [
   { href: "/profile#gear", label: "Gear I own", icon: <BuildOutlinedIcon fontSize="small" /> },
 ];
 
-export function LeftRail({
-  me,
-  onNavigate,
-}: {
-  me: SidebarMe | null;
-  onNavigate?: () => void;
-}) {
+export function LeftRail({ me }: { me: SidebarMe | null }) {
   const pathname = usePathname();
   if (!me) return null;
 
@@ -63,7 +61,6 @@ export function LeftRail({
             <Typography
               component={Link}
               href="/profile"
-              onClick={onNavigate}
               fontWeight={700}
               sx={{ textDecoration: "none", color: "inherit", display: "block" }}
               noWrap
@@ -94,16 +91,15 @@ export function LeftRail({
         <List dense disablePadding>
           {nav.map((item) => {
             const selected =
-              pathname === item.href ||
-              (item.href !== "/profile" && pathname.startsWith(`${item.href}/`)) ||
-              (item.href === "/profile" && pathname === "/profile");
+              item.href === "/"
+                ? pathname === "/"
+                : pathname === item.href || pathname.startsWith(`${item.href}/`);
             return (
               <ListItemButton
                 key={item.href}
                 component={Link}
                 href={item.href}
                 selected={selected}
-                onClick={onNavigate}
                 sx={{ minHeight: 44, borderRadius: 1, mx: 0.5 }}
               >
                 <ListItemIcon sx={{ minWidth: 36 }}>{item.icon}</ListItemIcon>
@@ -112,6 +108,31 @@ export function LeftRail({
             );
           })}
         </List>
+        <Divider sx={{ my: 0.5 }} />
+        <Box px={1.5} pb={1.25} pt={0.5}>
+          <Button
+            component={Link}
+            href="/requests/new"
+            fullWidth
+            variant="contained"
+            startIcon={<AddCircleOutlineIcon />}
+            sx={{ minHeight: 44 }}
+          >
+            New request
+          </Button>
+        </Box>
+        {me.ownedGear.length > 0 && (
+          <Box px={1.5} pb={1.25}>
+            <Typography variant="caption" color="text.secondary">
+              Gear
+            </Typography>
+            {me.ownedGear.map((g) => (
+              <Typography key={g.id} variant="body2" noWrap>
+                {g.name}
+              </Typography>
+            ))}
+          </Box>
+        )}
       </Paper>
     </Stack>
   );

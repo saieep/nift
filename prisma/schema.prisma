@@ -77,29 +77,6 @@ model User {
   posts                        Post[]
   mentorRequestsSent           MentorRequest[] @relation("MentorFrom")
   mentorRequestsReceived       MentorRequest[] @relation("MentorTo")
-  notifications                Notification[]
-}
-
-enum NotificationType {
-  APPLICATION_RECEIVED
-  APPLICATION_ACCEPTED
-  APPLICATION_REJECTED
-  MENTOR_REQUEST
-  MESSAGE
-}
-
-model Notification {
-  id        String           @id @default(cuid())
-  userId    String
-  type      NotificationType
-  title     String
-  body      String           @default("")
-  href      String?
-  readAt    DateTime?
-  createdAt DateTime         @default(now())
-  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId, readAt, createdAt])
 }
 
 model UserRole {
