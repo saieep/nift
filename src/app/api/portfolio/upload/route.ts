@@ -2,7 +2,15 @@ import { NextResponse } from "next/server";
 import { AssetKind } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { isImageMime, isVideoMime, saveUpload } from "@/lib/uploads";
+import {
+  UploadError,
+  isAllowedImageMime,
+  isAllowedVideoMime,
+  isImageMime,
+  isVideoMime,
+  mediaUploadOptions,
+  saveUpload,
+} from "@/lib/uploads";
 
 export async function POST(req: Request) {
   const session = await auth();
@@ -16,29 +24,47 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "file required" }, { status: 400 });
   }
 
-  if (!isImageMime(file.type) && !isVideoMime(file.type)) {
-    return NextResponse.json({ error: "Only images or videos allowed" }, { status: 400 });
+  const imageOk = isImageMime(file.type) && isAllowedImageMime(file.type);
+  const videoOk = isVideoMime(file.type) && isAllowedVideoMime(file.type);
+  if (!imageOk && !videoOk) {
+    return NextResponse.json(
+      { error: "Only JPEG/PNG/WebP/GIF images or MP4/WebM videos allowed" },
+      { status: 400 }
+    );
   }
 
-  const saved = await saveUpload(file, `portfolio/${session.user.id}`);
-  const kind = isVideoMime(file.type) ? AssetKind.VIDEO : AssetKind.IMAGE;
+  try {
+    const saved = await saveUpload(
+      file,
+      `portfolio/${session.user.id}`,
+      mediaUploadOptions()
+    );
+    const kind = isVideoMime(file.type) ? AssetKind.VIDEO : AssetKind.IMAGE;
 
-  const portfolio = await prisma.portfolio.upsert({
-    where: { userId: session.user.id },
-    create: { userId: session.user.id, bio: "" },
-    update: {},
-  });
+    const portfolio = await prisma.portfolio.upsert({
+      where: { userId: session.user.id },
+      create: { userId: session.user.id, bio: "" },
+      update: {},
+    });
 
-  const count = await prisma.portfolioAsset.count({ where: { portfolioId: portfolio.id } });
-  const asset = await prisma.portfolioAsset.create({
-    data: {
-      portfolioId: portfolio.id,
-      path: saved.path,
-      mimeType: saved.mimeType,
-      kind,
-      sortOrder: count,
-    },
-  });
+    const count = await prisma.portfolioAsset.count({
+      where: { portfolioId: portfolio.id },
+    });
+    const asset = await prisma.portfolioAsset.create({
+      data: {
+        portfolioId: portfolio.id,
+        path: saved.path,
+        mimeType: saved.mimeType,
+        kind,
+        sortOrder: count,
+      },
+    });
 
-  return NextResponse.json({ asset }, { status: 201 });
+    return NextResponse.json({ asset }, { status: 201 });
+  } catch (err) {
+    if (err instanceof UploadError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    throw err;
+  }
 }
