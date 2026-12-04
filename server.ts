@@ -75,6 +75,6 @@ app.prepare().then(() => {
   });
 
   httpServer.listen(port, () => {
-    console.log(`> NIFT ready on http://${hostname}:${port}`);
+    console.log(`> NIFT Crew ready on http://${hostname}:${port}`);
   });
 });

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="NIFT Crew">
+  <defs>
+    <linearGradient id="bladeGrad" x1="80" y1="80" x2="430" y2="430" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E0247B"/>
+      <stop offset="100%" stop-color="#FF6B35"/>
+    </linearGradient>
+    <!-- Mask: full ring minus left opening so it reads as C -->
+    <mask id="cMask">
+      <rect width="512" height="512" fill="black"/>
+      <circle cx="292" cy="256" r="148" fill="white"/>
+      <circle cx="292" cy="256" r="58" fill="black"/>
+      <!-- Left gap for C opening -->
+      <path d="M292 256 L120 160 L90 256 L120 352 Z" fill="black"/>
+    </mask>
+  </defs>
+
+  <rect width="512" height="512" rx="108" fill="#1A1635"/>
+
+  <!-- Segmented aperture C -->
+  <g mask="url(#cMask)">
+    <circle cx="292" cy="256" r="148" fill="url(#bladeGrad)"/>
+    <g stroke="#1A1635" stroke-width="11" stroke-linecap="butt">
+      <line x1="292" y1="256" x2="292" y2="100"/>
+      <line x1="292" y1="256" x2="418" y2="148"/>
+      <line x1="292" y1="256" x2="440" y2="256"/>
+      <line x1="292" y1="256" x2="418" y2="364"/>
+      <line x1="292" y1="256" x2="292" y2="412"/>
+      <line x1="292" y1="256" x2="166" y2="364"/>
+      <line x1="292" y1="256" x2="166" y2="148"/>
+    </g>
+  </g>
+
+  <!-- Bold white N -->
+  <path
+    fill="#FFFFFF"
+    d="M88 122h56c5.5 0 10.2 3.2 12.4 8.3L236 340V131c0-5 4-9 9-9h48c5 0 9 4 9 9v250c0 5-4 9-9 9h-56c-5.5 0-10.2-3.2-12.4-8.3L142 172v209c0 5-4 9-9 9H88c-5 0-9-4-9-9V131c0-5 4-9 9-9z"
+  />
+</svg>

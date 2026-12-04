@@ -42,7 +42,9 @@
     "eslint": "^9",
     "eslint-config-next": "15.5.29",
     "prisma": "^6.19.3",
+    "sharp": "^0.35.6",
     "tailwindcss": "^4",
+    "to-ico": "^1.1.5",
     "tsx": "^4.23.15",
     "typescript": "^5"
   }

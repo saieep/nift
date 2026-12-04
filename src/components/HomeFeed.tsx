@@ -21,6 +21,7 @@ import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import { ALL_ROLES, REQUEST_TYPE_LABELS, ROLE_LABELS } from "@/lib/roles";
 import { StatusChip } from "@/components/StatusChip";
 import { UserAvatar } from "@/components/UserAvatar";
+import { mediaUrl } from "@/lib/media";
 import type { RequestStatus, RequestType, Role } from "@prisma/client";
 
 type Member = {
@@ -298,32 +299,35 @@ export function HomeFeed({ currentUserId }: { currentUserId: string }) {
                   </Typography>
                 )}
                 <Stack spacing={1}>
-                  {p.assets.map((a) => (
-                    <Box
-                      key={a.id}
-                      sx={{
-                        borderRadius: 2,
-                        overflow: "hidden",
-                        bgcolor: "rgba(26,58,74,0.06)",
-                        maxHeight: 420,
-                      }}
-                    >
-                      {a.kind === "VIDEO" ? (
-                        <video
-                          src={`/api/uploads/${a.path}`}
-                          controls
-                          style={{ width: "100%", maxHeight: 420, display: "block" }}
-                        />
-                      ) : (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={`/api/uploads/${a.path}`}
-                          alt=""
-                          style={{ width: "100%", maxHeight: 420, objectFit: "cover", display: "block" }}
-                        />
-                      )}
-                    </Box>
-                  ))}
+                  {p.assets.map((a) => {
+                    const src = mediaUrl(a.path) || "";
+                    return (
+                      <Box
+                        key={a.id}
+                        sx={{
+                          borderRadius: 2,
+                          overflow: "hidden",
+                          bgcolor: "rgba(26,22,53,0.06)",
+                          maxHeight: 420,
+                        }}
+                      >
+                        {a.kind === "VIDEO" ? (
+                          <video
+                            src={src}
+                            controls
+                            style={{ width: "100%", maxHeight: 420, display: "block" }}
+                          />
+                        ) : (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={src}
+                            alt=""
+                            style={{ width: "100%", maxHeight: 420, objectFit: "cover", display: "block" }}
+                          />
+                        )}
+                      </Box>
+                    );
+                  })}
                 </Stack>
               </Paper>
             );
@@ -384,7 +388,7 @@ export function HomeFeed({ currentUserId }: { currentUserId: string }) {
                 textDecoration: "none",
                 color: "inherit",
                 display: "block",
-                "&:hover": { bgcolor: "rgba(255,253,248,0.95)" },
+                "&:hover": { bgcolor: "rgba(244,241,251,0.9)" },
               }}
             >
               <Stack direction="row" spacing={1} alignItems="center" mb={0.75} flexWrap="wrap" useFlexGap>

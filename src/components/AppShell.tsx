@@ -11,7 +11,6 @@ import {
   IconButton,
   Stack,
   Toolbar,
-  Typography,
   BottomNavigation,
   BottomNavigationAction,
   Paper,
@@ -26,6 +25,8 @@ import { signOut, useSession } from "next-auth/react";
 import { LeftRail, type SidebarMe } from "@/components/layout/LeftRail";
 import { RightRail } from "@/components/layout/RightRail";
 import { UserAvatar } from "@/components/UserAvatar";
+import { BrandLogo } from "@/components/BrandLogo";
+import { brandColors } from "@/theme";
 
 type SidebarPayload = {
   me: SidebarMe;
@@ -118,33 +119,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <Box
         sx={{
           minHeight: "100vh",
-          background:
-            "radial-gradient(1200px 500px at 10% -10%, rgba(196,92,38,0.12), transparent), radial-gradient(900px 400px at 100% 0%, rgba(26,58,74,0.12), transparent), linear-gradient(180deg, #f7f3ec 0%, #ebe4d7 100%)",
+          background: `radial-gradient(1100px 480px at 12% -12%, rgba(224,36,123,0.08), transparent), radial-gradient(900px 420px at 100% 0%, rgba(42,35,88,0.1), transparent), linear-gradient(180deg, ${brandColors.lavenderBg} 0%, #EDE8F8 100%)`,
         }}
       >
         <AppBar
           position="sticky"
-          color="transparent"
           elevation={0}
           sx={{
-            backdropFilter: "blur(10px)",
-            borderBottom: "1px solid rgba(26,58,74,0.08)",
-            backgroundColor: "rgba(247,243,236,0.9)",
+            backgroundColor: brandColors.indigo,
+            borderBottom: "none",
           }}
         >
           <Toolbar sx={{ gap: 1.5, minHeight: 56 }}>
-            <Typography
-              component={Link}
-              href="/"
-              variant="h6"
-              sx={{ color: "primary.main", textDecoration: "none" }}
-            >
-              NIFT
-            </Typography>
+            <BrandLogo invert size={34} />
             <Box sx={{ flexGrow: 1 }} />
             {!authed && (
               <Stack direction="row" spacing={1}>
-                <Button component={Link} href="/login" size="small" sx={{ minHeight: 40 }}>
+                <Button
+                  component={Link}
+                  href="/login"
+                  size="small"
+                  sx={{ minHeight: 40, color: "#fff", borderColor: "rgba(255,255,255,0.35)" }}
+                  variant="outlined"
+                >
                   Log in
                 </Button>
                 <Button
@@ -170,41 +167,31 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       sx={{
         minHeight: "100vh",
         pb: { xs: 9, md: 2 },
-        background:
-          "radial-gradient(1000px 420px at 8% -8%, rgba(196,92,38,0.1), transparent), radial-gradient(800px 360px at 100% 0%, rgba(26,58,74,0.1), transparent), linear-gradient(180deg, #f4f0e8 0%, #ebe4d7 100%)",
+        background: `radial-gradient(1000px 420px at 8% -8%, rgba(224,36,123,0.07), transparent), radial-gradient(800px 360px at 100% 0%, rgba(42,35,88,0.08), transparent), ${brandColors.lavenderBg}`,
       }}
     >
       <AppBar
         position="sticky"
-        color="transparent"
         elevation={0}
         sx={{
-          backdropFilter: "blur(10px)",
-          borderBottom: "1px solid rgba(26,58,74,0.08)",
-          backgroundColor: "rgba(247,243,236,0.92)",
+          backgroundColor: brandColors.indigo,
+          borderBottom: "none",
         }}
       >
         <Toolbar sx={{ gap: 1, minHeight: 56, px: { xs: 1, md: 2 } }}>
           <IconButton
             edge="start"
             onClick={() => setLeftOpen(true)}
-            sx={{ display: { md: "none" }, minWidth: 44, minHeight: 44 }}
+            sx={{ display: { md: "none" }, minWidth: 44, minHeight: 44, color: "#fff" }}
             aria-label="Open menu"
           >
             <MenuIcon />
           </IconButton>
-          <Typography
-            component={Link}
-            href="/"
-            variant="h6"
-            sx={{ color: "primary.main", textDecoration: "none", mr: 1 }}
-          >
-            NIFT
-          </Typography>
+          <BrandLogo invert size={34} />
           <Box sx={{ flexGrow: 1 }} />
           <IconButton
             onClick={() => setRightOpen(true)}
-            sx={{ display: { md: "none" }, minWidth: 44, minHeight: 44 }}
+            sx={{ display: { md: "none" }, minWidth: 44, minHeight: 44, color: "#fff" }}
             aria-label="Open messages"
           >
             <ForumOutlinedIcon />
@@ -216,7 +203,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               size={36}
             />
           )}
-          <Button size="small" onClick={() => signOut({ callbackUrl: "/login" })} sx={{ minHeight: 40 }}>
+          <Button
+            size="small"
+            onClick={() => signOut({ callbackUrl: "/login" })}
+            sx={{ minHeight: 40, color: "#fff" }}
+          >
             Sign out
           </Button>
         </Toolbar>
@@ -285,7 +276,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           right: 0,
           bottom: 0,
           zIndex: 1200,
-          borderTop: "1px solid rgba(26,58,74,0.1)",
+          borderTop: "1px solid rgba(26,22,53,0.1)",
+          borderRadius: 0,
         }}
         elevation={8}
       >

@@ -40,12 +40,20 @@ export default function LoginPage() {
 
   return (
     <Box maxWidth={440} mx="auto">
-      <Typography variant="h4" mb={1}>
-        Log in
-      </Typography>
-      <Typography color="text.secondary" mb={3}>
-        NIFT campus accounts only (@nift.ac.in).
-      </Typography>
+      <Stack alignItems="center" spacing={1.25} mb={2.5}>
+        <Box
+          component="img"
+          src="/brand/nift-crew-logo.svg"
+          alt="NIFT Crew"
+          sx={{ width: 72, height: 72, borderRadius: 2.5 }}
+        />
+        <Typography variant="h4" textAlign="center">
+          Log in to NIFT Crew
+        </Typography>
+        <Typography color="text.secondary" textAlign="center">
+          Campus accounts only (@nift.ac.in).
+        </Typography>
+      </Stack>
       <Paper sx={{ p: 3 }}>
         <Stack component="form" spacing={2} onSubmit={onSubmit}>
           {error && <Alert severity="error">{error}</Alert>}
@@ -56,7 +64,7 @@ export default function LoginPage() {
           </Button>
         </Stack>
       </Paper>
-      <Typography mt={2} variant="body2">
+      <Typography mt={2} variant="body2" textAlign="center">
         No account? <Link href="/register">Register</Link>
       </Typography>
     </Box>

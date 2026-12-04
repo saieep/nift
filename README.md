@@ -1,15 +1,16 @@
-# NIFT — campus shoot coordination
+# NIFT Crew — campus shoot coordination
 
 Local-first PWA for NIFT students to coordinate shoots: home feed of people + photoshoot posts, typed requests, private chat, buddy/mentor links, and reviews.
 
 ## Stack
 
-- Next.js App Router + TypeScript + MUI
+- Next.js App Router + TypeScript + MUI (Light Lavender theme)
 - Serwist PWA (service worker enabled in production builds)
 - Prisma + SQLite
 - Auth.js (email + password, `@nift.ac.in` allowlist)
 - Socket.io private chat
-- Local `uploads/` for portfolio, avatars, and shoot media
+- Local `uploads/` for user-uploaded portfolio, avatars, and shoot media
+- Seeded demo imagery under `public/seed/`
 
 ## Setup
 
@@ -22,6 +23,12 @@ npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
+
+To pick up a fresh demo dataset (including new seed images), run:
+
+```bash
+npm run db:reset
+```
 
 ### Auth secret (required)
 
@@ -52,8 +59,15 @@ All seeded users share password `password123`:
 | `meera.makeup@nift.ac.in` | Makeup |
 | `dev.editor@nift.ac.in` | Editor |
 | `ria.gear@nift.ac.in` | Equipment (+ owned gear) |
+| `isha.runway@nift.ac.in` | Model |
+| `arjun.street@nift.ac.in` | Photographer |
+| `navya.creative@nift.ac.in` | Creative head, Editor |
+| `veera.model@nift.ac.in` | Model |
+| `diya.beauty@nift.ac.in` | Makeup, Editor |
+| `samir.glam@nift.ac.in` | Makeup |
+| `tara.accessories@nift.ac.in` | Model, Equipment |
 
-Seed also creates sample open requests, shoot posts, buddy/mentor links, one completed request with reviews, and a chat thread.
+Seed also creates sample open requests, shoot posts with real imagery, buddy/mentor links, one completed request with reviews, and a chat thread.
 
 ## App layout
 
@@ -76,7 +90,7 @@ Seed also creates sample open requests, shoot posts, buddy/mentor links, one com
 | `npm run dev` | Custom server (Next + Socket.io) |
 | `npm run build` / `npm start` | Production build + custom server |
 | `npm run db:seed` | Re-seed demo data |
-| `npm run db:reset` | Reset DB + re-seed |
+| `npm run db:reset` | Reset DB + re-seed (use after pulling seed image changes) |
 
 ## Notes
 
@@ -84,3 +98,4 @@ Seed also creates sample open requests, shoot posts, buddy/mentor links, one com
 - Auth secret (`AUTH_SECRET`) and SQLite DB are local-only for development
 - No paid cloud services required
 - Favicon lives at `src/app/favicon.ico` (App Router); do not also add `public/favicon.ico`
+- Brand logo: `public/brand/nift-crew-logo.svg`; PWA icons under `public/icons/`

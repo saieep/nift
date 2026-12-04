@@ -21,9 +21,17 @@ export default async function HomePage() {
         py: 4,
       }}
     >
-      <Typography variant="h2" component="h1" sx={{ letterSpacing: "-0.02em", maxWidth: 520 }}>
-        NIFT
-      </Typography>
+      <Stack direction="row" spacing={1.5} alignItems="center">
+        <Box
+          component="img"
+          src="/brand/nift-crew-logo.svg"
+          alt=""
+          sx={{ width: 64, height: 64, borderRadius: 2.5 }}
+        />
+        <Typography variant="h2" component="h1" sx={{ letterSpacing: "-0.03em", maxWidth: 520 }}>
+          NIFT Crew
+        </Typography>
+      </Stack>
       <Typography variant="h5" color="text.secondary" sx={{ maxWidth: 480, fontWeight: 400 }}>
         Coordinate campus shoots — find models, photographers, makeup, editors, and gear.
       </Typography>
