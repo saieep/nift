@@ -2,7 +2,7 @@
 
 import { FormEvent, Suspense, useMemo, useState } from "react";
 import { signIn } from "next-auth/react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
   Alert,
@@ -25,7 +25,6 @@ function safeCallbackUrl(raw: string | null): string {
 }
 
 function LoginForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const callbackUrl = useMemo(
     () => safeCallbackUrl(searchParams.get("callbackUrl")),
@@ -39,18 +38,26 @@ function LoginForm() {
     setError("");
     setLoading(true);
     const form = new FormData(e.currentTarget);
-    const res = await signIn("credentials", {
-      email: String(form.get("email") || ""),
-      password: String(form.get("password") || ""),
-      redirect: false,
-    });
-    setLoading(false);
-    if (res?.error) {
-      setError("Invalid email or password. Use an @nift.ac.in account.");
-      return;
+    try {
+      const res = await signIn("credentials", {
+        email: String(form.get("email") || ""),
+        password: String(form.get("password") || ""),
+        redirect: false,
+        callbackUrl,
+      });
+      // Auth.js client may throw when the redirect callback returns a relative
+      // path (new URL("/…") fails). Credentials still succeed — hard-navigate
+      // so the session cookie is picked up (soft router.push can leave AppShell
+      // looking signed-out).
+      if (res?.error) {
+        setError("Invalid email or password. Use an @nift.ac.in account.");
+        setLoading(false);
+        return;
+      }
+    } catch {
+      // Relative redirect URL from Auth.js — session cookie is still set.
     }
-    router.push(callbackUrl);
-    router.refresh();
+    window.location.assign(callbackUrl);
   }
 
   return (

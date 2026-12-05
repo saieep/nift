@@ -1,8 +1,8 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Alert,
   Box,
@@ -72,7 +72,9 @@ type FeedItem =
 
 export function HomeFeed({ currentUserId }: { currentUserId: string }) {
   const router = useRouter();
-  const [q, setQ] = useState("");
+  const searchParams = useSearchParams();
+  const urlQ = searchParams.get("q") || "";
+  const [q, setQ] = useState(urlQ);
   const [role, setRole] = useState("");
   const [department, setDepartment] = useState("");
   const [members, setMembers] = useState<Member[]>([]);
@@ -82,13 +84,15 @@ export function HomeFeed({ currentUserId }: { currentUserId: string }) {
   const [files, setFiles] = useState<FileList | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const composerRef = useRef<HTMLFormElement | null>(null);
+  const captionRef = useRef<HTMLTextAreaElement | null>(null);
 
-  async function load() {
+  async function load(nextQ = q, nextRole = role, nextDepartment = department) {
     setLoading(true);
     const params = new URLSearchParams();
-    if (q) params.set("q", q);
-    if (role) params.set("role", role);
-    if (department) params.set("department", department);
+    if (nextQ) params.set("q", nextQ);
+    if (nextRole) params.set("role", nextRole);
+    if (nextDepartment) params.set("department", nextDepartment);
     const res = await fetch(`/api/feed?${params.toString()}`);
     setLoading(false);
     if (!res.ok) {
@@ -102,8 +106,21 @@ export function HomeFeed({ currentUserId }: { currentUserId: string }) {
   }
 
   useEffect(() => {
-    void load();
+    setQ(urlQ);
+    void load(urlQ, role, department);
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [urlQ]);
+
+  useEffect(() => {
+    function focusComposer() {
+      if (typeof window === "undefined") return;
+      if (window.location.hash !== "#composer") return;
+      composerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      requestAnimationFrame(() => captionRef.current?.focus());
+    }
+    focusComposer();
+    window.addEventListener("hashchange", focusComposer);
+    return () => window.removeEventListener("hashchange", focusComposer);
   }, []);
 
   const items = useMemo<FeedItem[]>(() => {
@@ -215,7 +232,13 @@ export function HomeFeed({ currentUserId }: { currentUserId: string }) {
         </Stack>
       </Paper>
 
-      <Paper sx={{ p: 1.5 }} component="form" onSubmit={createPost}>
+      <Paper
+        id="composer"
+        ref={composerRef}
+        sx={{ p: 1.5, scrollMarginTop: 80 }}
+        component="form"
+        onSubmit={createPost}
+      >
         <Typography fontWeight={700} mb={1}>
           Share a photoshoot
         </Typography>
@@ -232,6 +255,7 @@ export function HomeFeed({ currentUserId }: { currentUserId: string }) {
           multiline
           minRows={2}
           sx={{ mb: 1 }}
+          inputRef={captionRef}
         />
         <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "center" }}>
           <Button variant="outlined" component="label" sx={{ minHeight: 44 }}>
