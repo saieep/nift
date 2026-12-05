@@ -7,6 +7,8 @@ type Props = {
   href?: string;
   size?: number;
   showWordmark?: boolean;
+  /** Hide the wordmark below the `sm` breakpoint to free header space. */
+  compactWordmark?: boolean;
   invert?: boolean;
 };
 
@@ -14,6 +16,7 @@ export function BrandLogo({
   href = "/feed",
   size = 36,
   showWordmark = true,
+  compactWordmark = false,
   invert = false,
 }: Props) {
   const wordColor = invert ? "#FFFFFF" : "primary.main";
@@ -49,8 +52,9 @@ export function BrandLogo({
             color: wordColor,
             fontWeight: 700,
             letterSpacing: "-0.02em",
-            fontSize: { xs: "1.05rem", sm: "1.15rem" },
+            fontSize: { xs: "1rem", sm: "1.15rem" },
             lineHeight: 1.1,
+            ...(compactWordmark ? { display: { xs: "none", sm: "block" } } : {}),
           }}
         >
           NIFT Crew

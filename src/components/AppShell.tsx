@@ -8,24 +8,21 @@ import {
   Box,
   Button,
   Drawer,
-  IconButton,
   Stack,
   Toolbar,
   BottomNavigation,
   BottomNavigationAction,
   Paper,
 } from "@mui/material";
-import MenuIcon from "@mui/icons-material/Menu";
-import ForumOutlinedIcon from "@mui/icons-material/ForumOutlined";
 import HomeOutlinedIcon from "@mui/icons-material/HomeOutlined";
 import AssignmentOutlinedIcon from "@mui/icons-material/AssignmentOutlined";
 import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutline";
 import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
-import { signOut, useSession } from "next-auth/react";
+import { useSession } from "next-auth/react";
 import { LeftRail, type SidebarMe } from "@/components/layout/LeftRail";
 import { RightRail } from "@/components/layout/RightRail";
-import { UserAvatar } from "@/components/UserAvatar";
 import { BrandLogo } from "@/components/BrandLogo";
+import { AppHeader } from "@/components/header/AppHeader";
 import { brandColors } from "@/theme";
 
 type SidebarPayload = {
@@ -75,7 +72,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const [sidebar, setSidebar] = useState<SidebarPayload | null>(null);
   const [leftOpen, setLeftOpen] = useState(false);
-  const [rightOpen, setRightOpen] = useState(false);
 
   const loadSidebar = useCallback(async () => {
     if (!authed) {
@@ -175,48 +171,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         background: `radial-gradient(1000px 420px at 8% -8%, rgba(224,36,123,0.07), transparent), radial-gradient(800px 360px at 100% 0%, rgba(42,35,88,0.08), transparent), ${brandColors.lavenderBg}`,
       }}
     >
-      <AppBar
-        position="sticky"
-        elevation={0}
-        sx={{
-          backgroundColor: brandColors.indigo,
-          borderBottom: "none",
-        }}
-      >
-        <Toolbar sx={{ gap: 1, minHeight: 56, px: { xs: 1, md: 2 } }}>
-          <IconButton
-            edge="start"
-            onClick={() => setLeftOpen(true)}
-            sx={{ display: { md: "none" }, minWidth: 44, minHeight: 44, color: "#fff" }}
-            aria-label="Open menu"
-          >
-            <MenuIcon />
-          </IconButton>
-          <BrandLogo href="/feed" invert size={34} />
-          <Box sx={{ flexGrow: 1 }} />
-          <IconButton
-            onClick={() => setRightOpen(true)}
-            sx={{ display: { md: "none" }, minWidth: 44, minHeight: 44, color: "#fff" }}
-            aria-label="Open messages"
-          >
-            <ForumOutlinedIcon />
-          </IconButton>
-          {sidebar?.me && (
-            <UserAvatar
-              name={`${sidebar.me.firstName} ${sidebar.me.lastName}`}
-              avatarPath={sidebar.me.avatarPath}
-              size={36}
-            />
-          )}
-          <Button
-            size="small"
-            onClick={() => signOut({ redirectTo: "/" })}
-            sx={{ minHeight: 40, color: "#fff" }}
-          >
-            Sign out
-          </Button>
-        </Toolbar>
-      </AppBar>
+      <AppHeader me={sidebar?.me || null} onOpenLeft={() => setLeftOpen(true)} />
 
       <Box
         sx={{
@@ -255,22 +210,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <Drawer open={leftOpen} onClose={() => setLeftOpen(false)} PaperProps={{ sx: { width: 300, p: 1.5 } }}>
         <LeftRail me={sidebar?.me || null} />
-      </Drawer>
-      <Drawer
-        anchor="right"
-        open={rightOpen}
-        onClose={() => setRightOpen(false)}
-        PaperProps={{ sx: { width: 320, p: 1.5 } }}
-      >
-        <RightRail
-          threads={sidebar?.threads || []}
-          pendingMentor={sidebar?.pendingMentor || []}
-          suggested={sidebar?.suggested || []}
-          onRespond={async (id, action) => {
-            await respondMentor(id, action);
-            setRightOpen(false);
-          }}
-        />
       </Drawer>
 
       <Paper

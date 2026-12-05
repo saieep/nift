@@ -1,6 +1,16 @@
 import { NextResponse } from "next/server";
+import { RequestType } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { ALL_REQUEST_TYPES, REQUEST_TYPE_LABELS } from "@/lib/roles";
+
+function matchRequestTypes(q: string): RequestType[] {
+  const lower = q.toLowerCase();
+  return ALL_REQUEST_TYPES.filter((type) => {
+    const label = REQUEST_TYPE_LABELS[type].toLowerCase();
+    return label.includes(lower) || type.toLowerCase().includes(lower);
+  });
+}
 
 export async function GET(req: Request) {
   const session = await auth();
@@ -12,6 +22,7 @@ export async function GET(req: Request) {
   const q = (searchParams.get("q") || "").trim();
   const role = searchParams.get("role");
   const department = (searchParams.get("department") || "").trim();
+  const requestTypes = q ? matchRequestTypes(q) : [];
 
   const [members, posts, requests] = await Promise.all([
     prisma.user.findMany({
@@ -43,6 +54,21 @@ export async function GET(req: Request) {
       take: 40,
     }),
     prisma.post.findMany({
+      where: q
+        ? {
+            OR: [
+              { caption: { contains: q } },
+              {
+                author: {
+                  OR: [
+                    { firstName: { contains: q } },
+                    { lastName: { contains: q } },
+                  ],
+                },
+              },
+            ],
+          }
+        : undefined,
       include: {
         author: {
           select: {
@@ -60,7 +86,19 @@ export async function GET(req: Request) {
       take: 30,
     }),
     prisma.request.findMany({
-      where: { status: { in: ["OPEN", "IN_PROGRESS"] } },
+      where: {
+        status: { in: ["OPEN", "IN_PROGRESS"] },
+        ...(q
+          ? {
+              OR: [
+                { title: { contains: q } },
+                ...(requestTypes.length
+                  ? [{ type: { in: requestTypes } }]
+                  : []),
+              ],
+            }
+          : {}),
+      },
       include: {
         owner: {
           select: {
