@@ -11,9 +11,13 @@ const plusJakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "NIFT Crew — Shoot coordination",
+  metadataBase: new URL(process.env.AUTH_URL || process.env.NEXTAUTH_URL || "http://localhost:3000"),
+  title: {
+    default: "NIFT Crew — Shoot coordination",
+    template: "%s · NIFT Crew",
+  },
   description:
-    "Campus shoot coordination for NIFT Crew — requests, applications, chat, reviews.",
+    "Campus shoot coordination for NIFT Crew — find models, photographers, makeup artists, editors and equipment.",
   applicationName: "NIFT Crew",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
@@ -24,6 +28,10 @@ export const metadata: Metadata = {
   icons: {
     icon: [{ url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
     apple: [{ url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+  },
+  openGraph: {
+    siteName: "NIFT Crew",
+    images: [{ url: "/brand/nift-crew-logo.svg", width: 512, height: 512, alt: "NIFT Crew" }],
   },
 };
 

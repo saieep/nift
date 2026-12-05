@@ -11,7 +11,7 @@ type Props = {
 };
 
 export function BrandLogo({
-  href = "/",
+  href = "/feed",
   size = 36,
   showWordmark = true,
   invert = false,

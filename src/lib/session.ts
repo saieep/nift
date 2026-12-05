@@ -8,6 +8,6 @@ export async function getSessionUser() {
 
 export async function requireSessionUser() {
   const user = await getSessionUser();
-  if (!user) redirect("/login");
+  if (!user) redirect("/login?callbackUrl=/feed");
   return user;
 }

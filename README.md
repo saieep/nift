@@ -71,17 +71,20 @@ Seed also creates sample open requests, shoot posts with real imagery, buddy/men
 
 ## App layout
 
-- **Desktop:** LinkedIn-style 3 columns — left mini-profile + nav, center feed, right messages / suggested people / pending buddy-mentor requests
-- **Mobile:** single-column feed, bottom nav (Home, Requests, Messages, Profile), drawers for left/right panels
+- **Public landing** at `/` (signed-out); signed-in users are sent to `/feed`
+- **Desktop (signed-in):** LinkedIn-style 3 columns — left mini-profile + nav, center feed, right messages / suggested people / pending buddy-mentor requests
+- **Mobile (signed-in):** single-column feed, bottom nav (Home, Requests, Messages, Profile), drawers for left/right panels
+- App pages require login; unauthenticated visitors are redirected to `/login` with a callback URL
 
 ## Main flows
 
-1. Register with name, department, semester, and multi-select roles (`@nift.ac.in` only)
+1. Land on `/`, then register or log in (`@nift.ac.in` only)
 2. Set a profile picture, portfolio (required before apply), and owned gear
-3. Home feed: browse/search members by role/department, share shoot posts, see request highlights
+3. Home feed (`/feed`): browse/search members by role/department, share shoot posts, see request highlights
 4. Request board / create typed requests; apply → private chat; owner accept-many / reject
 5. Buddy or mentor requests (accept/decline); shown on profiles and network page
 6. Owner marks complete or cancel (cancel deletes related chats); reviews after complete
+7. Sign out returns to the public landing page
 
 ## Scripts
 

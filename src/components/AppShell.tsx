@@ -71,6 +71,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { data, status } = useSession();
   const authed = Boolean(data?.user);
   const isAuthPage = authPages.some((p) => pathname.startsWith(p));
+  const isLanding = pathname === "/";
 
   const [sidebar, setSidebar] = useState<SidebarPayload | null>(null);
   const [leftOpen, setLeftOpen] = useState(false);
@@ -102,8 +103,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   const bottomValue =
-    pathname === "/"
-      ? "/"
+    pathname === "/feed" || pathname === "/"
+      ? "/feed"
       : pathname.startsWith("/board") || pathname.startsWith("/requests")
         ? "/board"
         : pathname.startsWith("/chat")
@@ -113,6 +114,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             : false;
 
   const unreadTotal = sidebar?.threads.reduce((s, t) => s + (t.unread || 0), 0) || 0;
+
+  if (isLanding && !authed) {
+    return <>{children}</>;
+  }
 
   if (!authed || isAuthPage || status === "loading") {
     return (
@@ -131,7 +136,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           }}
         >
           <Toolbar sx={{ gap: 1.5, minHeight: 56 }}>
-            <BrandLogo invert size={34} />
+            <BrandLogo href="/" invert size={34} />
             <Box sx={{ flexGrow: 1 }} />
             {!authed && (
               <Stack direction="row" spacing={1}>
@@ -187,7 +192,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           >
             <MenuIcon />
           </IconButton>
-          <BrandLogo invert size={34} />
+          <BrandLogo href="/feed" invert size={34} />
           <Box sx={{ flexGrow: 1 }} />
           <IconButton
             onClick={() => setRightOpen(true)}
@@ -205,7 +210,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           )}
           <Button
             size="small"
-            onClick={() => signOut({ callbackUrl: "/login" })}
+            onClick={() => signOut({ callbackUrl: "/" })}
             sx={{ minHeight: 40, color: "#fff" }}
           >
             Sign out
@@ -289,7 +294,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           }}
           sx={{ height: 64, "& .MuiBottomNavigationAction-root": { minWidth: 64, py: 1 } }}
         >
-          <BottomNavigationAction label="Home" value="/" icon={<HomeOutlinedIcon />} />
+          <BottomNavigationAction label="Home" value="/feed" icon={<HomeOutlinedIcon />} />
           <BottomNavigationAction label="Requests" value="/board" icon={<AssignmentOutlinedIcon />} />
           <BottomNavigationAction
             label="Messages"
