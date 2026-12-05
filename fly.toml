@@ -7,10 +7,15 @@
 #   fly secrets set NEXTAUTH_URL="https://<your-app>.fly.dev"
 #   fly deploy
 #
-# Optional first boot with demo users (empty DB only):
+# Optional first boot with demo users (empty User table only):
 #   fly secrets set SEED_ON_EMPTY=true
 #   fly deploy
 #   fly secrets unset SEED_ON_EMPTY
+#
+# To reseed after a partial/failed demo seed (demo emails only — refuses real users):
+#   fly secrets set SEED_FORCE=true
+#   fly deploy
+#   fly secrets unset SEED_FORCE
 
 app = "nift"
 primary_region = "iad"

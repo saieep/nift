@@ -64,7 +64,9 @@ fly secrets set NEXTAUTH_URL="https://<your-app>.fly.dev"
 fly secrets set AUTH_URL="https://<your-app>.fly.dev"
 ```
 
-Optional demo seed **only if the database has zero users** (off by default):
+`fly.toml` already sets `AUTH_TRUST_HOST=true` so Auth.js trusts Fly’s `Host` / `X-Forwarded-*` headers. Still set `AUTH_URL` / `NEXTAUTH_URL` to your public HTTPS origin so callbacks and cookies stay consistent.
+
+Optional demo seed **only if the User table has zero rows** (off by default). Accepted values: `true`, `1`, or `yes` (case-insensitive):
 
 ```bash
 fly secrets set SEED_ON_EMPTY=true
@@ -76,6 +78,25 @@ Unset after the first successful boot so later deploys never re-seed:
 fly secrets unset SEED_ON_EMPTY
 ```
 
+### Reseed demo data (`SEED_FORCE`)
+
+If an earlier boot left an empty or **demo-only** database and you need to run the seed again without SSH/CLI:
+
+```bash
+fly secrets set SEED_FORCE=true
+fly deploy
+fly secrets unset SEED_FORCE
+```
+
+`SEED_FORCE` will:
+
+- Seed when there are **0 users**, or
+- Wipe and reseed **only** when every existing user is a known demo email from `prisma/seed.ts`
+
+It **refuses** (and fails the boot) if any non-demo / real account exists. Never use it on a DB with real campus users — delete the volume or restore a backup instead if you truly need a clean slate.
+
+Boot logs always say whether seeding ran or was skipped and why (`[entrypoint]` / `[maybe-seed]`). A failed seed exits non-zero so the machine does not come up pretending demo login should work.
+
 ## 6. Deploy
 
 ```bash
@@ -86,17 +107,17 @@ On boot the container:
 
 1. Ensures `/data/db` and `/data/uploads` exist  
 2. Runs `prisma migrate deploy`  
-3. Optionally seeds if `SEED_ON_EMPTY` is set and the DB is empty  
+3. Optionally seeds based on **User count** (not merely “DB file exists”) when `SEED_ON_EMPTY` / `SEED_FORCE` is set  
 4. Starts `npm start` (custom server on `0.0.0.0:$PORT`)
 
-Open: `https://<your-app>.fly.dev`
+Open: `https://<your-app>.fly.dev` — signed-out visitors see the public landing page at `/`. After login, `/` redirects to `/feed`.
 
 Health check: `GET /api/health`
 
 ## 7. First-run data (if you did not seed)
 
 - **Register** a real `@nift.ac.in` account in the UI, **or**
-- Temporarily set `SEED_ON_EMPTY=true`, redeploy once, then unset it.
+- Temporarily set `SEED_ON_EMPTY=true`, redeploy once, then unset it (or use `SEED_FORCE` as above).
 
 Seeded demo password (when seed runs): `password123`  
 Examples: `aria.model@nift.ac.in`, `kabir.photo@nift.ac.in` (see README).
@@ -121,6 +142,12 @@ fly status
 fly ssh console
 ```
 
+Check seed lines after deploy:
+
+```bash
+fly logs | grep -E '\[entrypoint\]|\[maybe-seed\]|Seed complete'
+```
+
 ## 10. Updating the app
 
 ```bash
@@ -129,6 +156,15 @@ fly deploy
 ```
 
 Expect a **brief chat disconnect** while the single machine restarts. SQLite + uploads stay on the volume.
+
+### After fixing auth / seed issues on an existing app
+
+1. Merge/deploy the latest image (`fly deploy`).
+2. Confirm `AUTH_SECRET`, `AUTH_URL`, and `NEXTAUTH_URL` secrets are set.
+3. If demo login still fails because the volume never got demo users:
+   - Prefer `SEED_FORCE=true` + redeploy (safe if only demo emails exist), then unset `SEED_FORCE`.
+   - Or, if the volume is disposable and has **no real users**, destroy and recreate it (Fly dashboard → **Volumes** → destroy `nift_data`, then `fly volumes create nift_data --size 3 --region <region>`), set `SEED_ON_EMPTY=true`, deploy, unset the seed secret.
+4. Hard-refresh the browser (or clear site data) so an old service worker does not keep a stale navigation cache. The PWA `start_url` is `/` (landing); signed-in users are redirected to `/feed`.
 
 ## 11. Backups
 
@@ -191,6 +227,7 @@ Bump memory in `fly.toml` to `1024` (`memory_mb = 1024`) if you see OOM kills un
 - **SQLite** — fine for ~10 concurrent users; not for heavy write fan-out.
 - **Uploads** — images are compressed server-side (WebP); max **10 MB** per file; JPEG/PNG/WebP/GIF and MP4/WebM only.
 - Secrets like `AUTH_SECRET` must be set with `fly secrets set` **before the machine starts** — never commit them. They are runtime-only (not present at image build time).
+- Middleware must read Auth.js `__Secure-*` session cookies behind Fly HTTPS; older builds that called `getToken()` without `secureCookie` treated every visitor as signed out after a “successful” login.
 
 ## 14. Local Docker smoke test (optional)
 
@@ -199,6 +236,7 @@ docker build -t nift .
 mkdir -p .data/db .data/uploads
 docker run --rm -p 3000:3000 \
   -e AUTH_SECRET=dev-docker-secret-change-me \
+  -e AUTH_TRUST_HOST=true \
   -e NEXTAUTH_URL=http://localhost:3000 \
   -e AUTH_URL=http://localhost:3000 \
   -e SEED_ON_EMPTY=true \
@@ -207,3 +245,15 @@ docker run --rm -p 3000:3000 \
 ```
 
 On Windows PowerShell, use `${PWD}/.data:/data` for the volume mount. Restart the container with the same `-v` mount to confirm DB + uploads persist.
+
+Verify:
+
+- Signed out: `http://localhost:3000/` shows the landing page (“Plan the shoot…”).
+- Login: `aria.model@nift.ac.in` / `password123` then land on `/feed`.
+- Signed in: `/` redirects to `/feed`.
+
+To simulate Fly’s proxy headers while curling:
+
+```bash
+curl -sI -H 'Host: nift.fly.dev' -H 'X-Forwarded-Proto: https' http://127.0.0.1:3000/feed
+```

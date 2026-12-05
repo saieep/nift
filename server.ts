@@ -20,7 +20,10 @@ const port = Number(process.env.PORT || 3000);
 // are runtime-only; do not wait for the first auth request).
 assertAuthSecretForRuntime();
 
-const app = next({ dev, hostname: listenHost, port });
+// Do NOT pass listenHost (0.0.0.0) as Next's `hostname` — Auth.js would mint
+// callback URLs like https://0.0.0.0:3000. Listen on 0.0.0.0 below; let Auth.js
+// trust Host / X-Forwarded-* (trustHost + AUTH_TRUST_HOST) for the public URL.
+const app = next({ dev, port });
 const handle = app.getRequestHandler();
 const prisma = new PrismaClient();
 
