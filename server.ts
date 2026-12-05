@@ -4,6 +4,7 @@ import { loadEnvConfig } from "@next/env";
 import next from "next";
 import { Server as SocketServer } from "socket.io";
 import { PrismaClient } from "@prisma/client";
+import { assertAuthSecretForRuntime } from "./src/lib/auth-secret";
 
 // Load .env / .env.local before Auth.js or Prisma read process.env
 // (important for the custom server path, including Windows setups).
@@ -14,6 +15,10 @@ const dev = process.env.NODE_ENV !== "production";
 // to the machine name). Override with LISTEN_HOST if needed.
 const listenHost = process.env.LISTEN_HOST || "0.0.0.0";
 const port = Number(process.env.PORT || 3000);
+
+// Fail fast at boot when AUTH_SECRET is missing in production (Fly secrets
+// are runtime-only; do not wait for the first auth request).
+assertAuthSecretForRuntime();
 
 const app = next({ dev, hostname: listenHost, port });
 const handle = app.getRequestHandler();
