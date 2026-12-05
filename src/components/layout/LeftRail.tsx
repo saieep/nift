@@ -38,7 +38,7 @@ export type SidebarMe = {
 };
 
 const nav = [
-  { href: "/", label: "Home", icon: <HomeOutlinedIcon fontSize="small" /> },
+  { href: "/feed", label: "Home", icon: <HomeOutlinedIcon fontSize="small" /> },
   { href: "/board", label: "Requests", icon: <AssignmentOutlinedIcon fontSize="small" /> },
   { href: "/requests/mine", label: "My requests", icon: <AssignmentOutlinedIcon fontSize="small" /> },
   { href: "/profile", label: "Portfolio", icon: <PhotoLibraryOutlinedIcon fontSize="small" /> },
@@ -91,8 +91,8 @@ export function LeftRail({ me }: { me: SidebarMe | null }) {
         <List dense disablePadding>
           {nav.map((item) => {
             const selected =
-              item.href === "/"
-                ? pathname === "/"
+              item.href === "/feed"
+                ? pathname === "/feed"
                 : pathname === item.href || pathname.startsWith(`${item.href}/`);
             return (
               <ListItemButton
