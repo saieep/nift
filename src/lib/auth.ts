@@ -3,6 +3,7 @@ import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { getAuthSecret } from "@/lib/auth-secret";
+import { resolveAuthRedirect } from "@/lib/public-origin";
 import type { Role } from "@prisma/client";
 
 declare module "next-auth" {
@@ -112,6 +113,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         session.user.roles = (token.roles as Role[]) || [];
       }
       return session;
+    },
+    // Keep relative redirect targets relative so the browser stays on the
+    // public Fly host even if Auth.js baseUrl was derived from localhost.
+    async redirect({ url, baseUrl }) {
+      return resolveAuthRedirect(url, baseUrl);
     },
   },
   trustHost: true,

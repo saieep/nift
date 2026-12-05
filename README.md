@@ -46,7 +46,7 @@ Paste the output into `.env` as `AUTH_SECRET=...`.
 - On Windows, keep `.env` in the **repo root** (same folder as `package.json`). Do not commit `.env`.
 - In local development only, if both are missing the app falls back to a fixed dev secret and logs a warning. Production requires a real secret.
 
-Also set `NEXTAUTH_URL` / `AUTH_URL` to `http://localhost:3000` for local runs.
+For local runs, set `NEXTAUTH_URL` / `AUTH_URL` to `http://localhost:3000`. On Fly leave them unset (or set to the public `https://` origin); see `DEPLOY.md`.
 
 ## Demo accounts
 

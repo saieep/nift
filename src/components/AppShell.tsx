@@ -210,7 +210,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           )}
           <Button
             size="small"
-            onClick={() => signOut({ callbackUrl: "/" })}
+            onClick={() => signOut({ redirectTo: "/" })}
             sx={{ minHeight: 40, color: "#fff" }}
           >
             Sign out
