@@ -94,11 +94,17 @@ Seed also creates sample open requests, shoot posts with real imagery, buddy/men
 | `npm run build` / `npm start` | Production build + custom server |
 | `npm run db:seed` | Re-seed demo data |
 | `npm run db:reset` | Reset DB + re-seed (use after pulling seed image changes) |
+| `npm run backup` | Backup SQLite DB + `uploads/` (see `scripts/backup.sh`) |
+
+## Deploy (Fly.io)
+
+Production deploy (single always-on machine, SQLite + uploads on a Fly volume) is documented in **[DEPLOY.md](./DEPLOY.md)** — install flyctl, `fly launch --no-deploy`, create volume, set secrets, `fly deploy`, backups, and cost notes.
 
 ## Notes
 
 - Do not commit `uploads/` media or `.env`
 - Auth secret (`AUTH_SECRET`) and SQLite DB are local-only for development
-- No paid cloud services required
+- Demo seed imagery lives under `public/seed/` (served as static `/seed/...` URLs); user uploads go to `uploads/` / `UPLOAD_DIR`
+- Uploaded images are compressed with `sharp` (WebP); max 10 MB per file
 - Favicon lives at `src/app/favicon.ico` (App Router); do not also add `public/favicon.ico`
 - Brand logo: `public/brand/nift-crew-logo.svg`; PWA icons under `public/icons/`

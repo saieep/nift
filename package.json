@@ -9,7 +9,9 @@
     "lint": "eslint",
     "db:migrate": "prisma migrate dev",
     "db:seed": "tsx prisma/seed.ts",
-    "db:reset": "prisma migrate reset --force"
+    "db:reset": "prisma migrate reset --force",
+    "backup": "bash scripts/backup.sh",
+    "typecheck": "tsc --noEmit"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
@@ -25,11 +27,14 @@
     "bcryptjs": "^3.0.3",
     "next": "15.5.29",
     "next-auth": "^5.0.0-beta.32",
+    "prisma": "^6.19.3",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "serwist": "^9.6.0",
+    "sharp": "^0.35.6",
     "socket.io": "^4.8.4",
     "socket.io-client": "^4.8.4",
+    "tsx": "^4.23.15",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -41,11 +46,8 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "15.5.29",
-    "prisma": "^6.19.3",
-    "sharp": "^0.35.6",
     "tailwindcss": "^4",
     "to-ico": "^1.1.5",
-    "tsx": "^4.23.15",
     "typescript": "^5"
   }
 }

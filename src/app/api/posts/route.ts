@@ -2,7 +2,15 @@ import { NextResponse } from "next/server";
 import { AssetKind } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { isImageMime, isVideoMime, saveUpload } from "@/lib/uploads";
+import {
+  UploadError,
+  isAllowedImageMime,
+  isAllowedVideoMime,
+  isImageMime,
+  isVideoMime,
+  mediaUploadOptions,
+  saveUpload,
+} from "@/lib/uploads";
 
 export async function GET() {
   const session = await auth();
@@ -45,41 +53,57 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "At least one image or video is required" }, { status: 400 });
   }
 
-  const assets: { path: string; mimeType: string; kind: AssetKind; sortOrder: number }[] = [];
-  for (let i = 0; i < files.length; i++) {
-    const file = files[i];
-    if (!isImageMime(file.type) && !isVideoMime(file.type)) {
-      return NextResponse.json({ error: "Only images or videos allowed" }, { status: 400 });
+  try {
+    const assets: { path: string; mimeType: string; kind: AssetKind; sortOrder: number }[] = [];
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      const imageOk = isImageMime(file.type) && isAllowedImageMime(file.type);
+      const videoOk = isVideoMime(file.type) && isAllowedVideoMime(file.type);
+      if (!imageOk && !videoOk) {
+        return NextResponse.json(
+          { error: "Only JPEG/PNG/WebP/GIF images or MP4/WebM videos allowed" },
+          { status: 400 }
+        );
+      }
+      const saved = await saveUpload(
+        file,
+        `posts/${session.user.id}`,
+        mediaUploadOptions()
+      );
+      assets.push({
+        path: saved.path,
+        mimeType: saved.mimeType,
+        kind: isVideoMime(file.type) ? AssetKind.VIDEO : AssetKind.IMAGE,
+        sortOrder: i,
+      });
     }
-    const saved = await saveUpload(file, `posts/${session.user.id}`);
-    assets.push({
-      path: saved.path,
-      mimeType: saved.mimeType,
-      kind: isVideoMime(file.type) ? AssetKind.VIDEO : AssetKind.IMAGE,
-      sortOrder: i,
-    });
-  }
 
-  const post = await prisma.post.create({
-    data: {
-      authorId: session.user.id,
-      caption,
-      assets: { create: assets },
-    },
-    include: {
-      author: {
-        select: {
-          id: true,
-          firstName: true,
-          lastName: true,
-          department: true,
-          avatarPath: true,
-          roles: { select: { role: true } },
-        },
+    const post = await prisma.post.create({
+      data: {
+        authorId: session.user.id,
+        caption,
+        assets: { create: assets },
       },
-      assets: { orderBy: { sortOrder: "asc" } },
-    },
-  });
+      include: {
+        author: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            department: true,
+            avatarPath: true,
+            roles: { select: { role: true } },
+          },
+        },
+        assets: { orderBy: { sortOrder: "asc" } },
+      },
+    });
 
-  return NextResponse.json({ post }, { status: 201 });
+    return NextResponse.json({ post }, { status: 201 });
+  } catch (err) {
+    if (err instanceof UploadError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    throw err;
+  }
 }
