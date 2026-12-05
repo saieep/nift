@@ -3,23 +3,33 @@ import type { NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { getAuthSecret } from "@/lib/auth-secret";
 
-const publicPaths = ["/", "/login", "/register"];
+const publicExactPaths = new Set(["/", "/login", "/register"]);
 
-export async function middleware(req: NextRequest) {
-  const { pathname } = req.nextUrl;
-  if (
+function isAlwaysAllowed(pathname: string) {
+  return (
     pathname.startsWith("/api/auth") ||
     pathname.startsWith("/api/socketio") ||
     pathname.startsWith("/_next") ||
     pathname.startsWith("/icons") ||
+    pathname.startsWith("/brand") ||
+    pathname.startsWith("/seed") ||
     pathname === "/manifest.webmanifest" ||
     pathname === "/sw.js" ||
-    pathname === "/favicon.ico"
-  ) {
+    pathname === "/favicon.ico" ||
+    pathname === "/api/health" ||
+    pathname === "/health" ||
+    pathname === "/healthz"
+  );
+}
+
+export async function middleware(req: NextRequest) {
+  const { pathname } = req.nextUrl;
+
+  if (isAlwaysAllowed(pathname)) {
     return NextResponse.next();
   }
 
-  const isPublic = publicPaths.includes(pathname);
+  const isPublic = publicExactPaths.has(pathname);
   const token = await getToken({
     req,
     secret: getAuthSecret(),
@@ -31,12 +41,20 @@ export async function middleware(req: NextRequest) {
     }
     const url = req.nextUrl.clone();
     url.pathname = "/login";
+    url.searchParams.set("callbackUrl", `${pathname}${req.nextUrl.search}`);
     return NextResponse.redirect(url);
   }
 
   if (token && (pathname === "/login" || pathname === "/register")) {
     const url = req.nextUrl.clone();
-    url.pathname = "/";
+    url.pathname = "/feed";
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
+
+  if (token && pathname === "/") {
+    const url = req.nextUrl.clone();
+    url.pathname = "/feed";
     return NextResponse.redirect(url);
   }
 

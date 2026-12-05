@@ -1,8 +1,8 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, Suspense, useMemo, useState } from "react";
 import { signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
   Alert,
@@ -14,8 +14,23 @@ import {
   Typography,
 } from "@mui/material";
 
-export default function LoginPage() {
+function safeCallbackUrl(raw: string | null): string {
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) {
+    return "/feed";
+  }
+  if (raw === "/" || raw.startsWith("/login") || raw.startsWith("/register")) {
+    return "/feed";
+  }
+  return raw;
+}
+
+function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const callbackUrl = useMemo(
+    () => safeCallbackUrl(searchParams.get("callbackUrl")),
+    [searchParams]
+  );
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -34,7 +49,7 @@ export default function LoginPage() {
       setError("Invalid email or password. Use an @nift.ac.in account.");
       return;
     }
-    router.push("/");
+    router.push(callbackUrl);
     router.refresh();
   }
 
@@ -68,5 +83,13 @@ export default function LoginPage() {
         No account? <Link href="/register">Register</Link>
       </Typography>
     </Box>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<Box maxWidth={440} mx="auto" />}>
+      <LoginForm />
+    </Suspense>
   );
 }
