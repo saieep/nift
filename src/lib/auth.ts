@@ -45,21 +45,48 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           .trim()
           .toLowerCase();
         const password = String(credentials?.password || "");
-        if (!email.endsWith("@nift.ac.in")) return null;
-        const user = await prisma.user.findUnique({
-          where: { email },
-          include: { roles: true },
-        });
-        if (!user) return null;
-        const ok = await bcrypt.compare(password, user.passwordHash);
-        if (!ok) return null;
-        return {
-          id: user.id,
-          email: user.email,
-          firstName: user.firstName,
-          lastName: user.lastName,
-          roles: user.roles.map((r) => r.role),
+        // Log outcome only — never log passwords or hashes.
+        const logFail = (reason: string) => {
+          console.warn(`[auth] credentials rejected reason=${reason} email=${email || "<empty>"}`);
         };
+        if (!email) {
+          logFail("empty_email");
+          return null;
+        }
+        if (!email.endsWith("@nift.ac.in")) {
+          logFail("email_domain");
+          return null;
+        }
+        if (!password) {
+          logFail("empty_password");
+          return null;
+        }
+        try {
+          const user = await prisma.user.findUnique({
+            where: { email },
+            include: { roles: true },
+          });
+          if (!user) {
+            logFail("user_not_found");
+            return null;
+          }
+          const ok = await bcrypt.compare(password, user.passwordHash);
+          if (!ok) {
+            logFail("bad_password");
+            return null;
+          }
+          console.info(`[auth] credentials ok email=${email}`);
+          return {
+            id: user.id,
+            email: user.email,
+            firstName: user.firstName,
+            lastName: user.lastName,
+            roles: user.roles.map((r) => r.role),
+          };
+        } catch (err) {
+          console.error("[auth] credentials db_error", err);
+          return null;
+        }
       },
     }),
   ],

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
+import { shouldUseSecureAuthCookies } from "@/lib/auth-cookies";
 import { getAuthSecret } from "@/lib/auth-secret";
 
 const publicExactPaths = new Set(["/", "/login", "/register"]);
@@ -31,10 +32,13 @@ export async function middleware(req: NextRequest) {
   }
 
   const isPublic = publicExactPaths.has(pathname);
-  const token = await getToken({
-    req,
-    secret: getAuthSecret(),
-  });
+  const secret = getAuthSecret();
+  const preferSecure = shouldUseSecureAuthCookies(req);
+  // Try the expected cookie name first, then the other — covers Fly HTTPS
+  // (__Secure-*) and local http:// Docker smoke tests (unprefixed).
+  const token =
+    (await getToken({ req, secret, secureCookie: preferSecure })) ??
+    (await getToken({ req, secret, secureCookie: !preferSecure }));
 
   if (!token && !isPublic && !pathname.startsWith("/api/register")) {
     if (pathname.startsWith("/api/")) {

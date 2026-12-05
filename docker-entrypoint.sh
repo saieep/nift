@@ -15,13 +15,27 @@ DB_DIR="$(dirname "$DB_PATH")"
 
 mkdir -p "$DB_DIR" "$UPLOAD_DIR"
 
+echo "[entrypoint] DATABASE_URL=$DB_URL"
+echo "[entrypoint] UPLOAD_DIR=$UPLOAD_DIR"
+echo "[entrypoint] SEED_ON_EMPTY=${SEED_ON_EMPTY:-<unset>} SEED_FORCE=${SEED_FORCE:-<unset>}"
 echo "[entrypoint] Running prisma migrate deploy..."
 npx prisma migrate deploy
 
-# Optional first-run seed when DB has no users (opt-in via env flag).
-if [ "${SEED_ON_EMPTY:-}" = "true" ] || [ "${SEED_ON_EMPTY:-}" = "1" ]; then
-  echo "[entrypoint] SEED_ON_EMPTY set — checking whether to seed..."
+# Opt-in seed: User-table emptiness (not merely DB file existence). See scripts/maybe-seed.ts.
+# Compare flags case-insensitively via the TS helper; shell only decides whether to invoke it.
+seed_wanted=0
+case "$(printf '%s' "${SEED_ON_EMPTY:-}" | tr '[:upper:]' '[:lower:]')" in
+  true|1|yes) seed_wanted=1 ;;
+esac
+case "$(printf '%s' "${SEED_FORCE:-}" | tr '[:upper:]' '[:lower:]')" in
+  true|1|yes) seed_wanted=1 ;;
+esac
+
+if [ "$seed_wanted" -eq 1 ]; then
+  echo "[entrypoint] Seed flag set — running scripts/maybe-seed.ts (fails boot on seed error)..."
   npx tsx scripts/maybe-seed.ts
+else
+  echo "[entrypoint] Seed skipped — set SEED_ON_EMPTY=true (empty User table) or SEED_FORCE=true (demo-only reseed)."
 fi
 
 echo "[entrypoint] Starting app on 0.0.0.0:${PORT:-3000}..."
