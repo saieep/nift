@@ -19,6 +19,7 @@
   "dependencies": {
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
+    "@flydotio/litestream": "^1.0.1",
     "@mui/icons-material": "^6.5.0",
     "@mui/material": "^6.5.0",
     "@mui/material-nextjs": "^6.5.0",
@@ -49,5 +50,8 @@
     "tailwindcss": "^4",
     "to-ico": "^1.1.5",
     "typescript": "^5"
+  },
+  "dockerfile": {
+    "litestream": true
   }
 }
