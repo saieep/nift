@@ -49,6 +49,8 @@ Use the **same region** as the app. 3 GB is enough for SQLite + compressed image
 
 ## 5. Set secrets (never commit these)
 
+**`AUTH_SECRET` is a runtime secret.** Fly injects secrets when the machine starts — they are **not** available during the Docker/`next build` image build. Set `AUTH_SECRET` (or `NEXTAUTH_SECRET`) with `fly secrets set` **before** the machine boots; otherwise the process exits immediately with a clear missing-secret error. Do not bake a real secret into the image.
+
 Generate a secret and set Auth.js variables:
 
 ```bash
@@ -188,7 +190,7 @@ Bump memory in `fly.toml` to `1024` (`memory_mb = 1024`) if you see OOM kills un
 - **Deploys** briefly drop WebSocket chat; clients should reconnect.
 - **SQLite** — fine for ~10 concurrent users; not for heavy write fan-out.
 - **Uploads** — images are compressed server-side (WebP); max **10 MB** per file; JPEG/PNG/WebP/GIF and MP4/WebM only.
-- Secrets like `AUTH_SECRET` must be set with `fly secrets set` — never commit them.
+- Secrets like `AUTH_SECRET` must be set with `fly secrets set` **before the machine starts** — never commit them. They are runtime-only (not present at image build time).
 
 ## 14. Local Docker smoke test (optional)
 
