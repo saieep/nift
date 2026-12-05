@@ -60,11 +60,17 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 
 ```bash
 fly secrets set AUTH_SECRET="<paste-the-hex-string>"
-fly secrets set NEXTAUTH_URL="https://<your-app>.fly.dev"
-fly secrets set AUTH_URL="https://<your-app>.fly.dev"
 ```
 
-`fly.toml` already sets `AUTH_TRUST_HOST=true` so Auth.js trusts Fly’s `Host` / `X-Forwarded-*` headers. Still set `AUTH_URL` / `NEXTAUTH_URL` to your public HTTPS origin so callbacks and cookies stay consistent.
+`fly.toml` already sets `AUTH_TRUST_HOST=true`. The app derives the public origin from `X-Forwarded-Host` / `Host` and `X-Forwarded-Proto` (Fly sets these), so **`AUTH_URL` / `NEXTAUTH_URL` are optional**. Do **not** set them to `http://localhost:3000` on Fly — that would send sign-out / auth redirects to localhost. In production the process also ignores those secrets when they point at localhost / `0.0.0.0` / `127.0.0.1`.
+
+Optional but recommended once you know the hostname (keeps Auth.js callbacks pinned to HTTPS):
+
+```bash
+fly secrets set AUTH_URL="https://<your-app>.fly.dev"
+# NEXTAUTH_URL is an alias; set the same value if you use it
+fly secrets set NEXTAUTH_URL="https://<your-app>.fly.dev"
+```
 
 Optional demo seed **only if the User table has zero rows** (off by default). Accepted values: `true`, `1`, or `yes` (case-insensitive):
 
@@ -128,10 +134,10 @@ Examples: `aria.model@nift.ac.in`, `kabir.photo@nift.ac.in` (see README).
 fly certs add www.example.com
 ```
 
-Follow DNS instructions Fly prints. Then update secrets:
+Follow DNS instructions Fly prints. Then either leave `AUTH_URL` unset (Fly headers are enough) or pin it to the custom domain:
 
 ```bash
-fly secrets set NEXTAUTH_URL="https://www.example.com" AUTH_URL="https://www.example.com"
+fly secrets set AUTH_URL="https://www.example.com" NEXTAUTH_URL="https://www.example.com"
 ```
 
 ## 9. Logs and SSH
@@ -160,7 +166,7 @@ Expect a **brief chat disconnect** while the single machine restarts. SQLite + u
 ### After fixing auth / seed issues on an existing app
 
 1. Merge/deploy the latest image (`fly deploy`).
-2. Confirm `AUTH_SECRET`, `AUTH_URL`, and `NEXTAUTH_URL` secrets are set.
+2. Confirm `AUTH_SECRET` is set. Confirm `AUTH_URL` / `NEXTAUTH_URL` are either unset or set to the public `https://…` origin — never `localhost`.
 3. If demo login still fails because the volume never got demo users:
    - Prefer `SEED_FORCE=true` + redeploy (safe if only demo emails exist), then unset `SEED_FORCE`.
    - Or, if the volume is disposable and has **no real users**, destroy and recreate it (Fly dashboard → **Volumes** → destroy `nift_data`, then `fly volumes create nift_data --size 3 --region <region>`), set `SEED_ON_EMPTY=true`, deploy, unset the seed secret.
@@ -231,14 +237,14 @@ Bump memory in `fly.toml` to `1024` (`memory_mb = 1024`) if you see OOM kills un
 
 ## 14. Local Docker smoke test (optional)
 
+Simulate Fly (no `AUTH_URL` — headers must supply the public origin):
+
 ```bash
 docker build -t nift .
 mkdir -p .data/db .data/uploads
 docker run --rm -p 3000:3000 \
   -e AUTH_SECRET=dev-docker-secret-change-me \
   -e AUTH_TRUST_HOST=true \
-  -e NEXTAUTH_URL=http://localhost:3000 \
-  -e AUTH_URL=http://localhost:3000 \
   -e SEED_ON_EMPTY=true \
   -v "$(pwd)/.data:/data" \
   nift
@@ -246,14 +252,28 @@ docker run --rm -p 3000:3000 \
 
 On Windows PowerShell, use `${PWD}/.data:/data` for the volume mount. Restart the container with the same `-v` mount to confirm DB + uploads persist.
 
-Verify:
-
-- Signed out: `http://localhost:3000/` shows the landing page (“Plan the shoot…”).
-- Login: `aria.model@nift.ac.in` / `password123` then land on `/feed`.
-- Signed in: `/` redirects to `/feed`.
-
-To simulate Fly’s proxy headers while curling:
+Verify with Fly-like headers (never expect `localhost` in `Location`):
 
 ```bash
-curl -sI -H 'Host: nift.fly.dev' -H 'X-Forwarded-Proto: https' http://127.0.0.1:3000/feed
+# Signed-out landing
+curl -sI -H 'Host: nift.fly.dev' -H 'X-Forwarded-Host: nift.fly.dev' -H 'X-Forwarded-Proto: https' \
+  http://127.0.0.1:3000/
+
+# Signed-in `/` → `/feed` (after logging in and saving cookies)
+curl -sI -H 'Host: nift.fly.dev' -H 'X-Forwarded-Host: nift.fly.dev' -H 'X-Forwarded-Proto: https' \
+  -b cookies.txt http://127.0.0.1:3000/
+
+# Auth sign-out redirect target must be `/` or https://nift.fly.dev/ — not localhost
+curl -s -X POST \
+  -H 'Host: nift.fly.dev' -H 'X-Forwarded-Host: nift.fly.dev' -H 'X-Forwarded-Proto: https' \
+  -H 'Content-Type: application/x-www-form-urlencoded' \
+  -H 'X-Auth-Return-Redirect: 1' \
+  -b cookies.txt \
+  --data-urlencode 'csrfToken=<from /api/auth/csrf>' \
+  --data-urlencode 'callbackUrl=/' \
+  http://127.0.0.1:3000/api/auth/signout
 ```
+
+Browser checks against `http://localhost:3000` are fine for local UI; production redirects must follow the forwarded host above.
+
+Also confirm a **wrong** `AUTH_URL=http://localhost:3000` is ignored in production (boot log: `Ignoring AUTH_URL=...`) and sign-out still returns a public or relative URL.

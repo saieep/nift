@@ -4,7 +4,9 @@
 # After launch:
 #   fly volumes create nift_data --size 3 --region <your-region>
 #   fly secrets set AUTH_SECRET="$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")"
-#   fly secrets set NEXTAUTH_URL="https://<your-app>.fly.dev"
+#   # AUTH_URL / NEXTAUTH_URL optional — app uses X-Forwarded-* / Host.
+#   # If set, use the public https:// origin only (never localhost).
+#   # fly secrets set AUTH_URL="https://<your-app>.fly.dev"
 #   fly deploy
 #
 # Optional first boot with demo users (empty User table only):
@@ -29,7 +31,8 @@ primary_region = "iad"
   DATABASE_URL = "file:/data/db/prod.db"
   UPLOAD_DIR = "/data/uploads"
   AUTH_TRUST_HOST = "true"
-  # Set the public URL as a secret (or here once you know the hostname):
+  # Optional public URL (or set via fly secrets). Prefer unset + trustHost;
+  # never use http://localhost:3000 here in production.
   # NEXTAUTH_URL = "https://nift.fly.dev"
   # AUTH_URL = "https://nift.fly.dev"
 

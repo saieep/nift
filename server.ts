@@ -5,6 +5,7 @@ import next from "next";
 import { Server as SocketServer } from "socket.io";
 import { PrismaClient } from "@prisma/client";
 import { assertAuthSecretForRuntime } from "./src/lib/auth-secret";
+import { sanitizeAuthUrlEnvForRuntime } from "./src/lib/public-origin";
 
 // Load .env / .env.local before Auth.js or Prisma read process.env
 // (important for the custom server path, including Windows setups).
@@ -19,6 +20,10 @@ const port = Number(process.env.PORT || 3000);
 // Fail fast at boot when AUTH_SECRET is missing in production (Fly secrets
 // are runtime-only; do not wait for the first auth request).
 assertAuthSecretForRuntime();
+
+// Ignore AUTH_URL / NEXTAUTH_URL when they point at localhost in production —
+// Auth.js would otherwise override Host / X-Forwarded-* and redirect there.
+sanitizeAuthUrlEnvForRuntime();
 
 // Do NOT pass listenHost (0.0.0.0) as Next's `hostname` — Auth.js would mint
 // callback URLs like https://0.0.0.0:3000. Listen on 0.0.0.0 below; let Auth.js

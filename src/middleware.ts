@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { shouldUseSecureAuthCookies } from "@/lib/auth-cookies";
 import { getAuthSecret } from "@/lib/auth-secret";
+import { getPublicOrigin } from "@/lib/public-origin";
 
 const publicExactPaths = new Set(["/", "/login", "/register"]);
 
@@ -22,6 +23,12 @@ function isAlwaysAllowed(pathname: string) {
     pathname === "/health" ||
     pathname === "/healthz"
   );
+}
+
+/** Absolute redirect using the public origin (X-Forwarded-*), never localhost. */
+function redirectTo(req: NextRequest, pathname: string, search = "") {
+  const dest = new URL(`${pathname}${search}`, getPublicOrigin(req.headers));
+  return NextResponse.redirect(dest);
 }
 
 export async function middleware(req: NextRequest) {
@@ -44,23 +51,18 @@ export async function middleware(req: NextRequest) {
     if (pathname.startsWith("/api/")) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-    const url = req.nextUrl.clone();
-    url.pathname = "/login";
-    url.searchParams.set("callbackUrl", `${pathname}${req.nextUrl.search}`);
-    return NextResponse.redirect(url);
+    const callback = `${pathname}${req.nextUrl.search}`;
+    const login = new URL("/login", getPublicOrigin(req.headers));
+    login.searchParams.set("callbackUrl", callback);
+    return NextResponse.redirect(login);
   }
 
   if (token && (pathname === "/login" || pathname === "/register")) {
-    const url = req.nextUrl.clone();
-    url.pathname = "/feed";
-    url.search = "";
-    return NextResponse.redirect(url);
+    return redirectTo(req, "/feed");
   }
 
   if (token && pathname === "/") {
-    const url = req.nextUrl.clone();
-    url.pathname = "/feed";
-    return NextResponse.redirect(url);
+    return redirectTo(req, "/feed");
   }
 
   return NextResponse.next();
