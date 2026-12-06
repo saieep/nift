@@ -11,6 +11,13 @@ export default async function MyProfilePage() {
     <ProfileClient
       editable
       currentUserId={sessionUser.id}
+      viewerSemester={bundle.user.semester}
+      viewerHasMentor={bundle.relations.some(
+        (r) =>
+          r.kind === "MENTOR" &&
+          (r.status === "PENDING" || r.status === "ACCEPTED") &&
+          r.fromUser.id === sessionUser.id
+      )}
       user={bundle.user}
       averageStars={bundle.averageStars}
       relations={bundle.relations}

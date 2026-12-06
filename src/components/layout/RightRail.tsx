@@ -50,11 +50,16 @@ export function RightRail({
   const router = useRouter();
 
   async function requestBuddy(userId: string, kind: "BUDDY" | "MENTOR") {
-    await fetch("/api/mentor-requests", {
+    const res = await fetch("/api/mentor-requests", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ toUserId: userId, kind }),
     });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      window.alert(data.error || "Could not send buddy request");
+      return;
+    }
     router.refresh();
   }
 

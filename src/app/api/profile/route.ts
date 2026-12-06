@@ -31,7 +31,7 @@ const updateSchema = z.object({
   firstName: z.string().min(1).optional(),
   lastName: z.string().min(1).optional(),
   department: z.string().min(1).optional(),
-  semester: z.coerce.number().int().min(1).max(10).optional(),
+  semester: z.coerce.number().int().min(1).max(8).optional(),
   bio: z.string().optional(),
   roles: z.array(z.enum(ALL_ROLES as [Role, ...Role[]])).min(1).optional(),
 });

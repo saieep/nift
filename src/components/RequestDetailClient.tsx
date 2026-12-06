@@ -17,6 +17,7 @@ import {
 } from "@mui/material";
 import { StatusChip } from "@/components/StatusChip";
 import { REQUEST_TYPE_LABELS, ROLE_LABELS } from "@/lib/roles";
+import { requirementLabel } from "@/lib/gender";
 import type {
   ApplicationStatus,
   RequestStatus,
@@ -176,7 +177,8 @@ export function RequestDetailClient({
         <Stack spacing={0.5} mb={2}>
           {Object.entries(request.requirements).map(([k, v]) => (
             <Typography key={k} variant="body2">
-              <strong>{k}:</strong> {Array.isArray(v) ? v.join(", ") : String(v)}
+              <strong>{requirementLabel(k)}:</strong>{" "}
+              {Array.isArray(v) ? v.join(", ") : String(v)}
             </Typography>
           ))}
         </Stack>

@@ -13,7 +13,7 @@ const schema = z.object({
   firstName: z.string().min(1),
   lastName: z.string().min(1),
   department: z.string().min(1),
-  semester: z.coerce.number().int().min(1).max(10),
+  semester: z.coerce.number().int().min(1).max(8),
   roles: z.array(z.enum(ALL_ROLES as [Role, ...Role[]])).min(1),
 });
 

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { MentorStatus } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { semesterToTier, validateMentorBuddyRelation } from "@/lib/tiers";
 
 export async function GET() {
   const session = await auth();
@@ -81,7 +82,7 @@ export async function GET() {
     take: 8,
   });
 
-  const suggested = await prisma.user.findMany({
+  const candidates = await prisma.user.findMany({
     where: {
       id: { not: userId },
       mentorRequestsReceived: {
@@ -93,15 +94,29 @@ export async function GET() {
       firstName: true,
       lastName: true,
       department: true,
+      semester: true,
       avatarPath: true,
       roles: { select: { role: true } },
     },
-    take: 6,
+    take: 40,
     orderBy: { createdAt: "desc" },
   });
 
+  const mySemester = me?.semester ?? 0;
+  const suggested = candidates
+    .filter((s) =>
+      validateMentorBuddyRelation({
+        kind: "BUDDY",
+        fromSemester: mySemester,
+        toSemester: s.semester,
+      }).ok
+    )
+    .slice(0, 6);
+
   return NextResponse.json({
-    me,
+    me: me
+      ? { ...me, tier: semesterToTier(me.semester) }
+      : me,
     threads,
     pendingMentor,
     suggested,
