@@ -298,7 +298,7 @@ export function GlobalSearch({ compact, autoFocus, onClose, inputRef }: Props) {
       e.preventDefault();
       if (!open) setOpen(true);
       setActiveIndex((i) => {
-        const total = flat.length + (hasAnyFilter ? 1 : 0);
+        const total = flat.length + (query.trim() ? 1 : 0);
         if (total === 0) return -1;
         return (i + 1) % total;
       });
@@ -307,7 +307,7 @@ export function GlobalSearch({ compact, autoFocus, onClose, inputRef }: Props) {
     if (e.key === "ArrowUp") {
       e.preventDefault();
       setActiveIndex((i) => {
-        const total = flat.length + (hasAnyFilter ? 1 : 0);
+        const total = flat.length + (query.trim() ? 1 : 0);
         if (total === 0) return -1;
         return i <= 0 ? total - 1 : i - 1;
       });
@@ -317,9 +317,9 @@ export function GlobalSearch({ compact, autoFocus, onClose, inputRef }: Props) {
       e.preventDefault();
       if (activeIndex >= 0 && activeIndex < flat.length) {
         activateItem(activeIndex);
-      } else if (hasQuery) {
+      } else if (query.trim()) {
         goToSeeAll();
-      } else if (hasCampusFilters) {
+      } else if (role.trim() || department.trim()) {
         applyToFeed();
       }
     }
@@ -327,10 +327,22 @@ export function GlobalSearch({ compact, autoFocus, onClose, inputRef }: Props) {
 
   const showDropdown = open;
   const filterCount = [role, department].filter(Boolean).length;
+  // Footer row is only for text search "see all" — avoid duplicating Apply to feed.
+  const showSeeAll = hasQuery;
+
+  function isInsideMuiPortal(target: EventTarget | null) {
+    if (!(target instanceof Element)) return false;
+    return Boolean(
+      target.closest(
+        ".MuiModal-root, .MuiPopover-root, .MuiMenu-root, .MuiAutocomplete-popper"
+      )
+    );
+  }
 
   return (
     <ClickAwayListener
-      onClickAway={() => {
+      onClickAway={(event) => {
+        if (isInsideMuiPortal(event.target)) return;
         setOpen(false);
         setFiltersOpen(false);
         setActiveIndex(-1);
@@ -357,7 +369,7 @@ export function GlobalSearch({ compact, autoFocus, onClose, inputRef }: Props) {
           aria-activedescendant={
             activeIndex >= 0 && activeIndex < flat.length
               ? `${listId}-item-${activeIndex}`
-              : activeIndex === flat.length
+              : activeIndex === flat.length && showSeeAll
                 ? `${listId}-see-all`
                 : undefined
           }
@@ -376,14 +388,28 @@ export function GlobalSearch({ compact, autoFocus, onClose, inputRef }: Props) {
                     {filterCount > 0 && (
                       <Chip
                         size="small"
-                        label={filterCount}
-                        color="secondary"
-                        sx={{ height: 22, minWidth: 22, "& .MuiChip-label": { px: 0.75 } }}
+                        label={String(filterCount)}
+                        variant="outlined"
+                        sx={{
+                          height: 22,
+                          minWidth: 22,
+                          color: "text.primary",
+                          borderColor: tokens.border.strong,
+                          bgcolor: "background.default",
+                          "& .MuiChip-label": {
+                            px: 0.75,
+                            fontWeight: 700,
+                            color: "primary.main",
+                          },
+                        }}
                       />
                     )}
                     <Button
                       size="small"
-                      onMouseDown={(e) => e.preventDefault()}
+                      onMouseDown={(e) => {
+                        // Keep dropdown open when toggling filters from the search field.
+                        e.preventDefault();
+                      }}
                       onClick={() => {
                         setOpen(true);
                         setFiltersOpen((v) => !v);
@@ -468,7 +494,11 @@ export function GlobalSearch({ compact, autoFocus, onClose, inputRef }: Props) {
                 px={1.5}
                 py={1.25}
                 sx={{ borderBottom: "1px solid", borderColor: "divider" }}
-                onMouseDown={(e) => e.preventDefault()}
+                onMouseDown={() => {
+                  // Keep the panel open when focusing Department/Role (search input blurs).
+                  setOpen(true);
+                  setFiltersOpen(true);
+                }}
               >
                 <Typography variant="caption" color="text.secondary" fontWeight={700} display="block" mb={1}>
                   Campus feed filters
@@ -478,9 +508,18 @@ export function GlobalSearch({ compact, autoFocus, onClose, inputRef }: Props) {
                     size="small"
                     label="Department"
                     value={department}
-                    onChange={(e) => setDepartment(e.target.value)}
+                    onChange={(e) => {
+                      setDepartment(e.target.value);
+                      setOpen(true);
+                      setFiltersOpen(true);
+                    }}
+                    onFocus={() => {
+                      setOpen(true);
+                      setFiltersOpen(true);
+                    }}
                     fullWidth
                     placeholder="e.g. Fashion Design"
+                    inputProps={{ "aria-label": "Filter by department" }}
                   />
                   <FormControl size="small" fullWidth>
                     <InputLabel id={`${listId}-role`}>Role</InputLabel>
@@ -488,7 +527,23 @@ export function GlobalSearch({ compact, autoFocus, onClose, inputRef }: Props) {
                       labelId={`${listId}-role`}
                       label="Role"
                       value={role}
-                      onChange={(e) => setRole(e.target.value)}
+                      onChange={(e) => {
+                        setRole(e.target.value);
+                        setOpen(true);
+                        setFiltersOpen(true);
+                      }}
+                      onOpen={() => {
+                        setOpen(true);
+                        setFiltersOpen(true);
+                      }}
+                      MenuProps={{
+                        // Keep menu inside the ClickAwayListener tree so picking a role
+                        // does not dismiss the campus filter panel.
+                        disablePortal: true,
+                        PaperProps: {
+                          sx: { maxHeight: 280 },
+                        },
+                      }}
                     >
                       <MenuItem value="">All roles</MenuItem>
                       {ALL_ROLES.map((r) => (
@@ -578,14 +633,11 @@ export function GlobalSearch({ compact, autoFocus, onClose, inputRef }: Props) {
                   />
                 </ListItemButton>
               ))}
-              {hasAnyFilter && (
+              {showSeeAll && (
                 <ListItemButton
                   id={`${listId}-see-all`}
                   selected={activeIndex === flat.length}
-                  onClick={() => {
-                    if (hasQuery) goToSeeAll();
-                    else applyToFeed();
-                  }}
+                  onClick={() => goToSeeAll()}
                   sx={{
                     minHeight: 44,
                     borderTop: "1px solid",
@@ -602,11 +654,7 @@ export function GlobalSearch({ compact, autoFocus, onClose, inputRef }: Props) {
                   }}
                 >
                   <ListItemText
-                    primary={
-                      hasQuery
-                        ? `See all results for “${query.trim()}”`
-                        : "Apply campus filters to feed"
-                    }
+                    primary={`See all results for “${query.trim()}”`}
                     primaryTypographyProps={{ fontWeight: 600, color: "secondary.main" }}
                   />
                 </ListItemButton>
