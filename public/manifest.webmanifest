@@ -4,8 +4,8 @@
   "description": "Campus shoot coordination for NIFT Crew",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F4F1FB",
-  "theme_color": "#1A1635",
+  "background_color": "#050508",
+  "theme_color": "#050508",
   "icons": [
     {
       "src": "/icons/icon-192.png",

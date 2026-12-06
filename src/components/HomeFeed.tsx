@@ -289,7 +289,17 @@ export function HomeFeed({ currentUserId }: { currentUserId: string }) {
             const p = item.data;
             const name = `${p.author.firstName} ${p.author.lastName}`;
             return (
-              <Paper key={`post-${p.id}`} sx={{ p: 1.5 }}>
+              <Paper
+                key={`post-${p.id}`}
+                sx={{
+                  p: 1.5,
+                  transition: "border-color 0.15s, box-shadow 0.15s",
+                  "&:hover": {
+                    borderColor: "primary.main",
+                    boxShadow: "0 0 16px rgba(0,180,255,0.2)",
+                  },
+                }}
+              >
                 <Stack direction="row" spacing={1.25} alignItems="center" mb={1}>
                   <UserAvatar name={name} avatarPath={p.author.avatarPath} />
                   <Box sx={{ minWidth: 0, flex: 1 }}>
@@ -331,7 +341,7 @@ export function HomeFeed({ currentUserId }: { currentUserId: string }) {
                         sx={{
                           borderRadius: 2,
                           overflow: "hidden",
-                          bgcolor: "rgba(26,22,53,0.06)",
+                          bgcolor: "background.default",
                           maxHeight: 420,
                         }}
                       >
@@ -361,7 +371,17 @@ export function HomeFeed({ currentUserId }: { currentUserId: string }) {
             const m = item.data;
             const name = `${m.firstName} ${m.lastName}`;
             return (
-              <Paper key={`member-${m.id}`} sx={{ p: 1.5 }}>
+              <Paper
+                key={`member-${m.id}`}
+                sx={{
+                  p: 1.5,
+                  transition: "border-color 0.15s, box-shadow 0.15s",
+                  "&:hover": {
+                    borderColor: "primary.main",
+                    boxShadow: "0 0 16px rgba(0,180,255,0.2)",
+                  },
+                }}
+              >
                 <Stack direction="row" spacing={1.25} alignItems="flex-start">
                   <UserAvatar name={name} avatarPath={m.avatarPath} size={48} />
                   <Box sx={{ minWidth: 0, flex: 1 }}>
@@ -392,7 +412,15 @@ export function HomeFeed({ currentUserId }: { currentUserId: string }) {
                     href={`/profile/${m.id}`}
                     size="small"
                     variant="outlined"
-                    sx={{ minHeight: 40 }}
+                    sx={{
+                      minHeight: 40,
+                      color: "text.primary",
+                      borderColor: "rgba(245,247,255,0.35)",
+                      "&:hover": {
+                        borderColor: "primary.main",
+                        boxShadow: "0 0 12px rgba(0,180,255,0.2)",
+                      },
+                    }}
                   >
                     View
                   </Button>
@@ -412,7 +440,11 @@ export function HomeFeed({ currentUserId }: { currentUserId: string }) {
                 textDecoration: "none",
                 color: "inherit",
                 display: "block",
-                "&:hover": { bgcolor: "rgba(244,241,251,0.9)" },
+                "&:hover": {
+                  bgcolor: "action.hover",
+                  borderColor: "primary.main",
+                  boxShadow: "0 0 16px rgba(0,180,255,0.2)",
+                },
               }}
             >
               <Stack direction="row" spacing={1} alignItems="center" mb={0.75} flexWrap="wrap" useFlexGap>

@@ -120,17 +120,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <Box
         sx={{
           minHeight: "100vh",
-          background: `radial-gradient(1100px 480px at 12% -12%, rgba(224,36,123,0.08), transparent), radial-gradient(900px 420px at 100% 0%, rgba(42,35,88,0.1), transparent), linear-gradient(180deg, ${brandColors.lavenderBg} 0%, #EDE8F8 100%)`,
+          background: `radial-gradient(1100px 480px at 12% -12%, rgba(0,180,255,0.08), transparent), radial-gradient(900px 420px at 100% 0%, rgba(123,92,255,0.1), transparent), ${brandColors.surface}`,
         }}
       >
-        <AppBar
-          position="sticky"
-          elevation={0}
-          sx={{
-            backgroundColor: brandColors.indigo,
-            borderBottom: "none",
-          }}
-        >
+        <AppBar position="sticky" elevation={0}>
           <Toolbar sx={{ gap: 1.5, minHeight: 56 }}>
             <BrandLogo href="/" invert size={34} />
             <Box sx={{ flexGrow: 1 }} />
@@ -140,7 +133,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   component={Link}
                   href="/login"
                   size="small"
-                  sx={{ minHeight: 40, color: "#fff", borderColor: "rgba(255,255,255,0.35)" }}
+                  sx={{
+                    minHeight: 40,
+                    color: "text.primary",
+                    borderColor: "rgba(0,180,255,0.35)",
+                  }}
                   variant="outlined"
                 >
                   Log in
@@ -168,7 +165,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       sx={{
         minHeight: "100vh",
         pb: { xs: 9, md: 2 },
-        background: `radial-gradient(1000px 420px at 8% -8%, rgba(224,36,123,0.07), transparent), radial-gradient(800px 360px at 100% 0%, rgba(42,35,88,0.08), transparent), ${brandColors.lavenderBg}`,
+        background: `radial-gradient(1000px 420px at 8% -8%, rgba(0,180,255,0.07), transparent), radial-gradient(800px 360px at 100% 0%, rgba(123,92,255,0.08), transparent), ${brandColors.surface}`,
       }}
     >
       <AppHeader me={sidebar?.me || null} onOpenLeft={() => setLeftOpen(true)} />
@@ -220,10 +217,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           right: 0,
           bottom: 0,
           zIndex: 1200,
-          borderTop: "1px solid rgba(26,22,53,0.1)",
+          borderTop: "1px solid",
+          borderColor: "divider",
           borderRadius: 0,
+          backgroundColor: "background.paper",
         }}
-        elevation={8}
+        elevation={0}
       >
         <BottomNavigation
           showLabels
@@ -247,8 +246,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       position: "absolute",
                       top: -4,
                       right: -8,
-                      bgcolor: "secondary.main",
-                      color: "white",
+                      bgcolor: "primary.main",
+                      color: "background.default",
                       borderRadius: 999,
                       fontSize: 10,
                       px: 0.5,

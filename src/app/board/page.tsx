@@ -61,7 +61,11 @@ export default async function BoardPage() {
               p: 1.5,
               textDecoration: "none",
               color: "inherit",
-              "&:hover": { bgcolor: "rgba(255,253,248,0.95)" },
+              "&:hover": {
+                bgcolor: "action.hover",
+                borderColor: "primary.main",
+                boxShadow: "0 0 16px rgba(0,180,255,0.2)",
+              },
             }}
           >
             <Stack direction="row" spacing={1} alignItems="center" mb={0.75} flexWrap="wrap" useFlexGap>

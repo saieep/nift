@@ -141,6 +141,7 @@ export function RightRail({
                     </Button>
                     <Button
                       size="small"
+                      variant="outlined"
                       sx={{ minHeight: 36 }}
                       onClick={() => onRespond?.(p.id, "decline")}
                     >
@@ -179,7 +180,12 @@ export function RightRail({
                     {s.department}
                   </Typography>
                 </Box>
-                <Button size="small" sx={{ minHeight: 36 }} onClick={() => requestBuddy(s.id, "BUDDY")}>
+                <Button
+                  size="small"
+                  color="primary"
+                  sx={{ minHeight: 36, fontWeight: 700 }}
+                  onClick={() => requestBuddy(s.id, "BUDDY")}
+                >
                   Buddy
                 </Button>
               </Stack>
