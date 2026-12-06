@@ -31,7 +31,7 @@ export function HelpMenu() {
         aria-haspopup="dialog"
         aria-expanded={open}
         sx={{
-          color: "#fff",
+          color: "text.primary",
           minWidth: 44,
           minHeight: 44,
           display: { xs: "none", sm: "inline-flex" },

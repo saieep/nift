@@ -51,8 +51,8 @@ export function UserMenu({ name, avatarPath, compact }: Props) {
           px: { xs: 0.25, sm: 0.75 },
           py: 0.25,
           minHeight: 44,
-          color: "#fff",
-          "&:hover": { bgcolor: "rgba(255,255,255,0.08)" },
+          color: "text.primary",
+          "&:hover": { bgcolor: "action.hover" },
         }}
       >
         <UserAvatar name={name} avatarPath={avatarPath} size={compact ? 32 : 34} />
@@ -64,7 +64,7 @@ export function UserMenu({ name, avatarPath, compact }: Props) {
             sx={{
               display: { xs: "none", md: "block" },
               maxWidth: 120,
-              color: "#fff",
+              color: "text.primary",
             }}
           >
             {name}
@@ -73,7 +73,7 @@ export function UserMenu({ name, avatarPath, compact }: Props) {
         <KeyboardArrowDownIcon
           sx={{
             fontSize: 18,
-            color: "rgba(255,255,255,0.85)",
+            color: "text.secondary",
             display: { xs: "none", sm: "block" },
           }}
         />

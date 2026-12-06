@@ -368,8 +368,9 @@ export function ProfileClient({
                   height: 112,
                   borderRadius: 2,
                   overflow: "hidden",
-                  border: "1px solid rgba(26,22,53,0.12)",
-                  bgcolor: "rgba(26,22,53,0.06)",
+                  border: "1px solid",
+                  borderColor: "divider",
+                  bgcolor: "background.default",
                 }}
               >
                 {a.kind === "VIDEO" ? (

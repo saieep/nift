@@ -19,7 +19,9 @@ export function BrandLogo({
   compactWordmark = false,
   invert = false,
 }: Props) {
-  const wordColor = invert ? "#FFFFFF" : "primary.main";
+  // Dark theme: wordmark is always primary text; `invert` kept for call-site compatibility.
+  const wordColor = "text.primary";
+  void invert;
 
   return (
     <Stack
@@ -39,7 +41,7 @@ export function BrandLogo({
         sx={{
           width: size,
           height: size,
-          borderRadius: size * 0.22,
+          borderRadius: "22%",
           flexShrink: 0,
           display: "block",
         }}

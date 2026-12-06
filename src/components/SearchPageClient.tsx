@@ -231,7 +231,11 @@ function ResultRow({
         color: "inherit",
         p: 1,
         borderRadius: 2,
-        "&:hover": { bgcolor: "rgba(244,241,251,0.9)" },
+        "&:hover": {
+          bgcolor: "action.hover",
+          borderColor: "primary.main",
+          boxShadow: "0 0 16px rgba(0,180,255,0.2)",
+        },
       }}
     >
       <UserAvatar name={avatarName} avatarPath={avatarPath} size={40} />

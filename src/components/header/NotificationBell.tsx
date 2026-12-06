@@ -102,7 +102,7 @@ export function NotificationBell() {
         }
         aria-haspopup="menu"
         aria-expanded={open}
-        sx={{ color: "#fff", minWidth: 44, minHeight: 44 }}
+        sx={{ color: "text.primary", minWidth: 44, minHeight: 44 }}
       >
         <Badge
           badgeContent={unreadCount > 9 ? "9+" : unreadCount || undefined}
@@ -113,7 +113,8 @@ export function NotificationBell() {
               fontSize: 10,
               minWidth: 16,
               height: 16,
-              bgcolor: "#E0247B",
+              bgcolor: "primary.main",
+              color: "background.default",
             },
           }}
         >

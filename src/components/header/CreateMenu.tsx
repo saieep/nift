@@ -95,12 +95,12 @@ export function CreateMenu({ variant = "button" }: Props) {
             zIndex: 1190,
             width: 52,
             height: 52,
-            color: "#fff",
+            color: "text.primary",
             backgroundImage: brandColors.gradient,
-            boxShadow: "0 8px 20px rgba(224,36,123,0.35)",
+            boxShadow: brandColors.glowStrong,
             display: { xs: "inline-flex", md: "none" },
             "&:hover": {
-              backgroundImage: `linear-gradient(135deg, #C71E6B 0%, #E85A28 100%)`,
+              backgroundImage: brandColors.gradientHover,
             },
           }}
         >
@@ -122,13 +122,14 @@ export function CreateMenu({ variant = "button" }: Props) {
         sx={{
           minHeight: 40,
           px: 1.75,
-          color: "#fff",
+          color: "text.primary",
           backgroundImage: brandColors.gradient,
+          boxShadow: brandColors.glowSoft,
           whiteSpace: "nowrap",
           display: { xs: "none", sm: "inline-flex" },
           "&:hover": {
-            backgroundImage: `linear-gradient(135deg, #C71E6B 0%, #E85A28 100%)`,
-            boxShadow: "0 6px 18px rgba(224,36,123,0.28)",
+            backgroundImage: brandColors.gradientHover,
+            boxShadow: brandColors.glowStrong,
           },
         }}
       >

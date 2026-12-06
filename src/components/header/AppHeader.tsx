@@ -6,7 +6,6 @@ import MenuIcon from "@mui/icons-material/Menu";
 import SearchIcon from "@mui/icons-material/Search";
 import CloseIcon from "@mui/icons-material/Close";
 import { BrandLogo } from "@/components/BrandLogo";
-import { brandColors } from "@/theme";
 import { GlobalSearch } from "@/components/header/GlobalSearch";
 import { CreateMenu } from "@/components/header/CreateMenu";
 import { NotificationBell } from "@/components/header/NotificationBell";
@@ -63,14 +62,7 @@ export function AppHeader({ me, onOpenLeft }: Props) {
 
   return (
     <>
-      <AppBar
-        position="sticky"
-        elevation={0}
-        sx={{
-          backgroundColor: brandColors.indigo,
-          borderBottom: "none",
-        }}
-      >
+      <AppBar position="sticky" elevation={0}>
         <Toolbar
           sx={{
             gap: { xs: 0.5, md: 1.5 },
@@ -99,7 +91,7 @@ export function AppHeader({ me, onOpenLeft }: Props) {
               <IconButton
                 aria-label="Close search"
                 onClick={() => setMobileSearchOpen(false)}
-                sx={{ color: "#fff", minWidth: 44, minHeight: 44 }}
+                sx={{ color: "text.primary", minWidth: 44, minHeight: 44 }}
               >
                 <CloseIcon />
               </IconButton>
@@ -113,7 +105,7 @@ export function AppHeader({ me, onOpenLeft }: Props) {
                   display: { md: "none" },
                   minWidth: 44,
                   minHeight: 44,
-                  color: "#fff",
+                  color: "text.primary",
                 }}
                 aria-label="Open menu"
               >
@@ -153,7 +145,7 @@ export function AppHeader({ me, onOpenLeft }: Props) {
                   aria-label="Search"
                   sx={{
                     display: { md: "none" },
-                    color: "#fff",
+                    color: "text.primary",
                     minWidth: 44,
                     minHeight: 44,
                   }}

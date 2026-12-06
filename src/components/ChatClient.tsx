@@ -115,7 +115,7 @@ export function ChatClient({
           display: "flex",
           flexDirection: "column",
           gap: 1.5,
-          bgcolor: "rgba(255,253,248,0.9)",
+          bgcolor: "background.default",
         }}
       >
         {messages.map((m) => {
@@ -129,9 +129,11 @@ export function ChatClient({
                 px: 1.5,
                 py: 1,
                 borderRadius: 2,
-                bgcolor: mine ? "primary.main" : "background.paper",
-                color: mine ? "primary.contrastText" : "text.primary",
-                border: mine ? "none" : "1px solid rgba(26,58,74,0.08)",
+                bgcolor: mine ? "primary.dark" : "background.paper",
+                color: "text.primary",
+                border: mine ? "none" : "1px solid",
+                borderColor: "divider",
+                boxShadow: mine ? "0 0 14px rgba(0,180,255,0.25)" : "none",
               }}
             >
               <Typography variant="caption" sx={{ opacity: 0.8 }}>

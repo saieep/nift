@@ -4,7 +4,7 @@ Local-first PWA for NIFT students to coordinate shoots: home feed of people + ph
 
 ## Stack
 
-- Next.js App Router + TypeScript + MUI (Light Lavender theme)
+- Next.js App Router + TypeScript + MUI (illuminating blue / black / purple theme)
 - Serwist PWA (service worker enabled in production builds)
 - Prisma + SQLite
 - Auth.js (email + password, `@nift.ac.in` allowlist)

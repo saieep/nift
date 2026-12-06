@@ -67,7 +67,7 @@ function LoginForm() {
           component="img"
           src="/brand/nift-crew-logo.svg"
           alt="NIFT Crew"
-          sx={{ width: 72, height: 72, borderRadius: 2.5 }}
+          sx={{ width: 72, height: 72, borderRadius: "22%", boxShadow: "var(--nc-glow)" }}
         />
         <Typography variant="h4" textAlign="center">
           Log in to NIFT Crew

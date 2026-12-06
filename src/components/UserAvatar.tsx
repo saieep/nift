@@ -33,8 +33,11 @@ export function UserAvatar({ name = "", avatarPath, size = 40, sx }: Props) {
         width: size,
         height: size,
         fontSize: size * 0.38,
-        bgcolor: "primary.main",
-        color: "#fff",
+        bgcolor: "primary.dark",
+        color: "text.primary",
+        border: "2px solid",
+        borderColor: "secondary.main",
+        boxShadow: "0 0 10px rgba(0,180,255,0.25)",
         ...sx,
       }}
     >

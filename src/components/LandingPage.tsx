@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import Link from "next/link";
 import {
   Avatar,
@@ -10,7 +11,8 @@ import {
   Stack,
   Typography,
 } from "@mui/material";
-import { brandColors } from "@/theme";
+import { alpha } from "@mui/material/styles";
+import { brandColors, tokens } from "@/theme";
 
 const ROLE_CHIPS = [
   "Models",
@@ -35,6 +37,7 @@ const CREW_AVATARS = [
   "/seed/avatars/avatar-06-isha.jpg",
 ] as const;
 
+/** Neon aperture blade outline — matches mockup line-art glow */
 function ApertureBlade({
   size,
   top,
@@ -42,7 +45,7 @@ function ApertureBlade({
   right,
   bottom,
   rotate,
-  opacity = 0.1,
+  opacity = 0.22,
   hideOnXs = false,
 }: {
   size: { xs?: number; sm?: number; md?: number } | number;
@@ -54,6 +57,8 @@ function ApertureBlade({
   opacity?: number | Record<string, number>;
   hideOnXs?: boolean;
 }) {
+  const uid = useId().replace(/:/g, "");
+  const gradId = `apStroke-${uid}`;
   const sizeSx =
     typeof size === "number"
       ? { width: size, height: size }
@@ -61,6 +66,9 @@ function ApertureBlade({
           width: { xs: size.xs, sm: size.sm, md: size.md },
           height: { xs: size.xs, sm: size.sm, md: size.md },
         };
+
+  // Blade wedges as stroke outlines (camera aperture)
+  const blades = [0, 45, 90, 135, 180, 225, 270, 315];
 
   return (
     <Box
@@ -73,36 +81,58 @@ function ApertureBlade({
         bottom,
         ...sizeSx,
         display: hideOnXs ? { xs: "none", md: "block" } : "block",
-        borderRadius: "50%",
         opacity,
         transform: rotate ? `rotate(${rotate}deg)` : undefined,
-        background: `conic-gradient(
-          from 20deg,
-          transparent 0deg 18deg,
-          rgba(42,35,88,0.55) 18deg 42deg,
-          transparent 42deg 60deg,
-          rgba(224,36,123,0.45) 60deg 84deg,
-          transparent 84deg 102deg,
-          rgba(255,107,53,0.4) 102deg 126deg,
-          transparent 126deg 144deg,
-          rgba(42,35,88,0.45) 144deg 168deg,
-          transparent 168deg 186deg,
-          rgba(224,36,123,0.35) 186deg 210deg,
-          transparent 210deg 228deg,
-          rgba(255,107,53,0.35) 228deg 252deg,
-          transparent 252deg 270deg,
-          rgba(42,35,88,0.4) 270deg 294deg,
-          transparent 294deg 312deg,
-          rgba(224,36,123,0.3) 312deg 336deg,
-          transparent 336deg 360deg
-        )`,
-        maskImage: "radial-gradient(circle, transparent 28%, black 30%, black 72%, transparent 74%)",
-        WebkitMaskImage:
-          "radial-gradient(circle, transparent 28%, black 30%, black 72%, transparent 74%)",
         pointerEvents: "none",
         zIndex: 0,
+        filter: `drop-shadow(0 0 22px ${alpha(tokens.blue.soft, 0.65)}) drop-shadow(0 0 44px ${alpha(tokens.purple.main, 0.3)})`,
       }}
-    />
+    >
+      <Box
+        component="svg"
+        viewBox="0 0 200 200"
+        sx={{ width: "100%", height: "100%", display: "block" }}
+      >
+        <defs>
+          <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor={tokens.blue.deep} />
+            <stop offset="45%" stopColor={tokens.blue.soft} />
+            <stop offset="100%" stopColor={tokens.purple.main} />
+          </linearGradient>
+        </defs>
+        {blades.map((deg) => (
+          <path
+            key={deg}
+            // Curved iris blade silhouette
+            d="M100 100 L118 28 Q145 38 152 62 Z"
+            fill="none"
+            stroke={`url(#${gradId})`}
+            strokeWidth="2.25"
+            strokeLinejoin="round"
+            transform={`rotate(${deg} 100 100)`}
+            opacity={0.95}
+          />
+        ))}
+        <circle
+          cx="100"
+          cy="100"
+          r="78"
+          fill="none"
+          stroke={`url(#${gradId})`}
+          strokeWidth="2"
+          opacity={0.55}
+        />
+        <circle
+          cx="100"
+          cy="100"
+          r="28"
+          fill="none"
+          stroke={`url(#${gradId})`}
+          strokeWidth="2"
+          opacity={0.7}
+        />
+      </Box>
+    </Box>
   );
 }
 
@@ -113,39 +143,29 @@ export function LandingPage() {
         position: "relative",
         overflow: "hidden",
         minHeight: "100vh",
-        background: `radial-gradient(900px 520px at 50% 0%, rgba(224,36,123,0.05), transparent 55%),
-          radial-gradient(700px 420px at 100% 100%, rgba(42,35,88,0.06), transparent 50%),
-          linear-gradient(180deg, ${brandColors.lavenderBg} 0%, #EDE8F8 100%)`,
+        background: tokens.surface.base,
       }}
     >
       <ApertureBlade
-        size={{ xs: 280, md: 420 }}
-        top={{ xs: -100, md: -120 }}
-        left={{ xs: -120, md: -140 }}
-        rotate={-18}
-        opacity={{ xs: 0.07, md: 0.11 }}
-      />
-      <ApertureBlade
         size={{ xs: 300, md: 460 }}
-        bottom={{ xs: -130, md: -150 }}
-        right={{ xs: -140, md: -160 }}
-        rotate={28}
-        opacity={{ xs: 0.06, md: 0.1 }}
+        top={{ xs: -110, md: -140 }}
+        left={{ xs: -130, md: -160 }}
+        rotate={-12}
+        opacity={{ xs: 0.4, md: 0.55 }}
       />
       <ApertureBlade
-        size={200}
-        top="40%"
-        left="6%"
-        rotate={12}
-        opacity={0.06}
-        hideOnXs
+        size={{ xs: 320, md: 500 }}
+        bottom={{ xs: -140, md: -170 }}
+        right={{ xs: -150, md: -180 }}
+        rotate={22}
+        opacity={{ xs: 0.35, md: 0.5 }}
       />
 
       <Box
         sx={{
           position: "relative",
           zIndex: 1,
-          maxWidth: 880,
+          maxWidth: 920,
           mx: "auto",
           px: { xs: 2.5, sm: 3 },
           py: { xs: 3.5, sm: 5, md: 6 },
@@ -163,22 +183,23 @@ export function LandingPage() {
           sx={{
             width: { xs: 88, sm: 108, md: 120 },
             height: { xs: 88, sm: 108, md: 120 },
-            borderRadius: { xs: 3, sm: 3.5, md: 4 },
-            boxShadow: "0 12px 40px rgba(26,22,53,0.16)",
+            borderRadius: "22%",
+            boxShadow: brandColors.glowSoft,
             display: "block",
           }}
         />
 
-        <Stack spacing={1.1} alignItems="center" sx={{ maxWidth: 560 }}>
+        <Stack spacing={1.1} alignItems="center" sx={{ maxWidth: 640 }}>
           <Typography
             variant="h2"
             component="h1"
             sx={{
               fontWeight: 800,
               letterSpacing: "-0.035em",
-              lineHeight: 1.1,
-              fontSize: { xs: "1.85rem", sm: "2.35rem", md: "2.65rem" },
-              color: "primary.main",
+              lineHeight: 1.12,
+              fontSize: { xs: "1.85rem", sm: "2.45rem", md: "2.75rem" },
+              color: "text.primary",
+              whiteSpace: { sm: "nowrap" },
             }}
           >
             Plan the shoot. Find your crew.
@@ -191,7 +212,7 @@ export function LandingPage() {
               color: "text.secondary",
               fontSize: { xs: "1rem", sm: "1.1rem" },
               lineHeight: 1.5,
-              maxWidth: 480,
+              maxWidth: 500,
             }}
           >
             Find models, photographers, makeup artists, editors and equipment within NIFT.
@@ -215,10 +236,16 @@ export function LandingPage() {
               minHeight: 48,
               minWidth: { xs: 140, sm: 148 },
               flex: { xs: "1 1 140px", sm: "0 0 auto" },
-              borderColor: brandColors.indigo,
-              color: brandColors.indigo,
-              borderWidth: 1.5,
-              "&:hover": { borderWidth: 1.5 },
+              border: "1px solid transparent",
+              background: `linear-gradient(${tokens.surface.base}, ${tokens.surface.base}) padding-box, ${brandColors.gradientBorder} border-box`,
+              color: tokens.purple.soft,
+              boxShadow: `0 0 14px ${alpha(tokens.blue.soft, 0.2)}`,
+              "&:hover": {
+                border: "1px solid transparent",
+                background: `linear-gradient(${tokens.surface.raised}, ${tokens.surface.raised}) padding-box, ${brandColors.gradientBorder} border-box`,
+                color: tokens.text.primary,
+                boxShadow: brandColors.glowSoft,
+              },
             }}
           >
             Login
@@ -256,12 +283,13 @@ export function LandingPage() {
               label={label}
               variant="outlined"
               sx={{
-                borderColor: "rgba(26,22,53,0.22)",
-                color: "primary.main",
-                bgcolor: "background.paper",
+                borderColor: alpha(tokens.blue.mid, 0.65),
+                color: tokens.text.primary,
+                bgcolor: tokens.surface.base,
                 fontWeight: 600,
                 height: 36,
                 px: 0.5,
+                boxShadow: `0 0 12px ${alpha(tokens.blue.soft, 0.28)}`,
               }}
             />
           ))}
@@ -292,11 +320,12 @@ export function LandingPage() {
                 sx={{
                   width: { xs: 100, sm: 118, md: 132 },
                   height: { xs: 132, sm: 156, md: 172 },
-                  borderRadius: 2.5,
+                  borderRadius: 2,
                   overflow: "hidden",
                   flexShrink: 0,
-                  boxShadow: "0 8px 24px rgba(26,22,53,0.12)",
-                  bgcolor: "transparent",
+                  border: `1px solid ${alpha(tokens.blue.deep, 0.55)}`,
+                  boxShadow: `0 0 14px ${alpha(tokens.blue.soft, 0.2)}`,
+                  bgcolor: tokens.surface.elevated,
                 }}
               >
                 <Box
@@ -323,7 +352,8 @@ export function LandingPage() {
                   width: 40,
                   height: 40,
                   borderWidth: 2,
-                  borderColor: brandColors.lavenderBg,
+                  borderColor: alpha(tokens.purple.main, 0.75),
+                  boxShadow: `0 0 10px ${alpha(tokens.blue.soft, 0.35)}`,
                 },
               }}
             >
@@ -333,7 +363,7 @@ export function LandingPage() {
             </AvatarGroup>
             <Typography
               variant="subtitle1"
-              sx={{ fontWeight: 700, color: "primary.main", letterSpacing: "-0.01em" }}
+              sx={{ fontWeight: 700, color: "text.primary", letterSpacing: "-0.01em" }}
             >
               Join the crew
             </Typography>

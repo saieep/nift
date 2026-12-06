@@ -317,7 +317,7 @@ export function GlobalSearch({ compact, autoFocus, onClose, inputRef }: Props) {
                       borderRadius: 1,
                       border: "1px solid",
                       borderColor: "divider",
-                      bgcolor: "rgba(26,22,53,0.04)",
+                      bgcolor: "background.paper",
                       color: "text.secondary",
                       fontSize: 11,
                       fontFamily: "inherit",
@@ -332,10 +332,14 @@ export function GlobalSearch({ compact, autoFocus, onClose, inputRef }: Props) {
             ),
             sx: {
               borderRadius: 999,
-              bgcolor: "#fff",
-              "& fieldset": { borderColor: "transparent" },
-              "&:hover fieldset": { borderColor: "rgba(26,22,53,0.12)" },
-              "&.Mui-focused fieldset": { borderColor: "rgba(26,22,53,0.2)" },
+              bgcolor: "background.paper",
+              boxShadow: "0 0 14px rgba(0,180,255,0.12)",
+              "& fieldset": { borderColor: "rgba(0,180,255,0.22)" },
+              "&:hover fieldset": { borderColor: "rgba(0,180,255,0.4)" },
+              "&.Mui-focused fieldset": { borderColor: "primary.main" },
+              "&.Mui-focused": {
+                boxShadow: "0 0 18px rgba(0,180,255,0.28), 0 0 28px rgba(123,92,255,0.12)",
+              },
             },
           }}
           sx={{
