@@ -31,12 +31,24 @@ export async function GET() {
         },
       },
       assets: { orderBy: { sortOrder: "asc" } },
+      _count: { select: { likes: true } },
+      likes: {
+        where: { userId: session.user.id },
+        select: { id: true },
+        take: 1,
+      },
     },
     orderBy: { createdAt: "desc" },
     take: 50,
   });
 
-  return NextResponse.json({ posts });
+  return NextResponse.json({
+    posts: posts.map(({ likes, _count, ...post }) => ({
+      ...post,
+      likeCount: _count.likes,
+      likedByMe: likes.length > 0,
+    })),
+  });
 }
 
 export async function POST(req: Request) {

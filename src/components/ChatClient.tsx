@@ -11,6 +11,8 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
+import { ChatMessageBody } from "@/components/ChatMessageBody";
+import { brandColors } from "@/theme";
 
 type Message = {
   id: string;
@@ -133,13 +135,13 @@ export function ChatClient({
                 color: "text.primary",
                 border: mine ? "none" : "1px solid",
                 borderColor: "divider",
-                boxShadow: mine ? "0 0 14px rgba(0,180,255,0.25)" : "none",
+                boxShadow: mine ? brandColors.glowSoft : "none",
               }}
             >
               <Typography variant="caption" sx={{ opacity: 0.8 }}>
                 {m.sender.firstName}
               </Typography>
-              <Typography variant="body2">{m.body}</Typography>
+              <ChatMessageBody body={m.body} mine={mine} />
             </Box>
           );
         })}
@@ -148,7 +150,7 @@ export function ChatClient({
         <TextField
           value={body}
           onChange={(e) => setBody(e.target.value)}
-          placeholder="Write a message"
+          placeholder="Write a message — paste a portfolio share link for a preview"
           fullWidth
           size="small"
         />

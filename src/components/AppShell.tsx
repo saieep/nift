@@ -69,6 +69,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const authed = Boolean(data?.user);
   const isAuthPage = authPages.some((p) => pathname.startsWith(p));
   const isLanding = pathname === "/";
+  const isPublicShare = pathname.startsWith("/p/");
 
   const [sidebar, setSidebar] = useState<SidebarPayload | null>(null);
   const [leftOpen, setLeftOpen] = useState(false);
@@ -111,7 +112,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const unreadTotal = sidebar?.threads.reduce((s, t) => s + (t.unread || 0), 0) || 0;
 
-  if (isLanding && !authed) {
+  if ((isLanding || isPublicShare) && !authed) {
     return <>{children}</>;
   }
 

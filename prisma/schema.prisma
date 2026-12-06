@@ -75,6 +75,8 @@ model User {
   reviewsGiven                 Review[]        @relation("ReviewFrom")
   reviewsReceived              Review[]        @relation("ReviewTo")
   posts                        Post[]
+  postLikes                    PostLike[]
+  portfolioShareLinks          PortfolioShareLink[]
   mentorRequestsSent           MentorRequest[] @relation("MentorFrom")
   mentorRequestsReceived       MentorRequest[] @relation("MentorTo")
 }
@@ -123,6 +125,30 @@ model Post {
   createdAt DateTime    @default(now())
   author    User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
   assets    PostAsset[]
+  likes     PostLike[]
+}
+
+model PostLike {
+  id        String   @id @default(cuid())
+  postId    String
+  userId    String
+  createdAt DateTime @default(now())
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, userId])
+  @@index([postId])
+}
+
+model PortfolioShareLink {
+  id        String    @id @default(cuid())
+  userId    String
+  token     String    @unique
+  createdAt DateTime  @default(now())
+  revokedAt DateTime?
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model PostAsset {

@@ -12,6 +12,8 @@ function isAlwaysAllowed(pathname: string) {
     pathname.startsWith("/api/auth") ||
     pathname.startsWith("/api/socketio") ||
     pathname.startsWith("/api/health") ||
+    pathname.startsWith("/api/portfolio/share/") ||
+    pathname.startsWith("/p/") ||
     pathname.startsWith("/_next") ||
     pathname.startsWith("/icons") ||
     pathname.startsWith("/brand") ||

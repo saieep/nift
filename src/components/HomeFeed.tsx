@@ -18,10 +18,14 @@ import {
   Typography,
 } from "@mui/material";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
+import FavoriteIcon from "@mui/icons-material/Favorite";
+import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorder";
+import IconButton from "@mui/material/IconButton";
 import { ALL_ROLES, REQUEST_TYPE_LABELS, ROLE_LABELS } from "@/lib/roles";
 import { StatusChip } from "@/components/StatusChip";
 import { UserAvatar } from "@/components/UserAvatar";
 import { mediaUrl } from "@/lib/media";
+import { brandColors } from "@/theme";
 import type { RequestStatus, RequestType, Role } from "@prisma/client";
 
 type Member = {
@@ -48,6 +52,8 @@ type Post = {
     avatarPath: string | null;
   };
   assets: { id: string; path: string; kind: "IMAGE" | "VIDEO" }[];
+  likeCount: number;
+  likedByMe: boolean;
 };
 
 type RequestCard = {
@@ -101,7 +107,13 @@ export function HomeFeed({ currentUserId }: { currentUserId: string }) {
     }
     const data = await res.json();
     setMembers(data.members || []);
-    setPosts(data.posts || []);
+    setPosts(
+      (data.posts || []).map((p: Post) => ({
+        ...p,
+        likeCount: typeof p.likeCount === "number" ? p.likeCount : 0,
+        likedByMe: Boolean(p.likedByMe),
+      }))
+    );
     setRequests(data.requests || []);
   }
 
@@ -175,6 +187,51 @@ export function HomeFeed({ currentUserId }: { currentUserId: string }) {
       return;
     }
     await load();
+  }
+
+  async function toggleLike(post: Post) {
+    const nextLiked = !post.likedByMe;
+    setPosts((prev) =>
+      prev.map((p) =>
+        p.id === post.id
+          ? {
+              ...p,
+              likedByMe: nextLiked,
+              likeCount: Math.max(0, p.likeCount + (nextLiked ? 1 : -1)),
+            }
+          : p
+      )
+    );
+
+    const res = await fetch(`/api/posts/${post.id}/like`, {
+      method: nextLiked ? "POST" : "DELETE",
+    });
+    if (!res.ok) {
+      setPosts((prev) =>
+        prev.map((p) =>
+          p.id === post.id
+            ? {
+                ...p,
+                likedByMe: post.likedByMe,
+                likeCount: post.likeCount,
+              }
+            : p
+        )
+      );
+      const data = await res.json().catch(() => ({}));
+      setError(data.error || "Could not update like");
+      return;
+    }
+    const data = await res.json().catch(() => ({}));
+    if (typeof data.likeCount === "number" && typeof data.likedByMe === "boolean") {
+      setPosts((prev) =>
+        prev.map((p) =>
+          p.id === post.id
+            ? { ...p, likeCount: data.likeCount, likedByMe: data.likedByMe }
+            : p
+        )
+      );
+    }
   }
 
   return (
@@ -362,6 +419,24 @@ export function HomeFeed({ currentUserId }: { currentUserId: string }) {
                       </Box>
                     );
                   })}
+                </Stack>
+                <Stack direction="row" alignItems="center" spacing={0.5} mt={1}>
+                  <IconButton
+                    aria-label={p.likedByMe ? "Unlike post" : "Like post"}
+                    aria-pressed={p.likedByMe}
+                    onClick={() => toggleLike(p)}
+                    size="small"
+                    sx={{
+                      color: p.likedByMe ? brandColors.purple : "text.secondary",
+                      minWidth: 40,
+                      minHeight: 40,
+                    }}
+                  >
+                    {p.likedByMe ? <FavoriteIcon fontSize="small" /> : <FavoriteBorderIcon fontSize="small" />}
+                  </IconButton>
+                  <Typography variant="body2" color="text.secondary">
+                    {p.likeCount}
+                  </Typography>
                 </Stack>
               </Paper>
             );
