@@ -168,6 +168,9 @@ export function GlobalSearch({ compact, autoFocus, onClose, inputRef }: Props) {
   const [activeIndex, setActiveIndex] = useState(-1);
   const localInputRef = useRef<HTMLInputElement | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Ignore ClickAway while the Role menu is open (portaled menus receive the
+  // mouse-up outside the listener child and would otherwise close the panel).
+  const roleMenuOpenRef = useRef(false);
 
   const filters = {
     q: query.trim(),
@@ -334,7 +337,13 @@ export function GlobalSearch({ compact, autoFocus, onClose, inputRef }: Props) {
     if (!(target instanceof Element)) return false;
     return Boolean(
       target.closest(
-        ".MuiModal-root, .MuiPopover-root, .MuiMenu-root, .MuiAutocomplete-popper"
+        [
+          ".MuiModal-root",
+          ".MuiPopover-root",
+          ".MuiMenu-root",
+          ".MuiBackdrop-root",
+          ".MuiAutocomplete-popper",
+        ].join(", ")
       )
     );
   }
@@ -342,7 +351,23 @@ export function GlobalSearch({ compact, autoFocus, onClose, inputRef }: Props) {
   return (
     <ClickAwayListener
       onClickAway={(event) => {
+        if (roleMenuOpenRef.current) return;
         if (isInsideMuiPortal(event.target)) return;
+        // composedPath covers cases where target is detached / backdrop.
+        const path =
+          typeof event.composedPath === "function" ? event.composedPath() : [];
+        if (
+          path.some(
+            (node) =>
+              node instanceof Element &&
+              (node.classList?.contains("MuiModal-root") ||
+                node.classList?.contains("MuiPopover-root") ||
+                node.classList?.contains("MuiMenu-root") ||
+                node.classList?.contains("MuiBackdrop-root"))
+          )
+        ) {
+          return;
+        }
         setOpen(false);
         setFiltersOpen(false);
         setActiveIndex(-1);
@@ -532,11 +557,18 @@ export function GlobalSearch({ compact, autoFocus, onClose, inputRef }: Props) {
                         setFiltersOpen(true);
                       }}
                       onOpen={() => {
+                        roleMenuOpenRef.current = true;
                         setOpen(true);
                         setFiltersOpen(true);
                       }}
+                      onClose={() => {
+                        roleMenuOpenRef.current = false;
+                      }}
                       MenuProps={{
-                        // Portaled menu; ClickAwayListener ignores MuiMenu portals.
+                        // Keep the menu in-tree so mouse-up on options does not
+                        // count as click-away. listbox role lives on results List
+                        // only, so Role options stay outside that listbox.
+                        disablePortal: true,
                         PaperProps: {
                           sx: { maxHeight: 280 },
                         },
