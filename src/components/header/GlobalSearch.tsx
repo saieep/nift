@@ -486,7 +486,6 @@ export function GlobalSearch({ compact, autoFocus, onClose, inputRef }: Props) {
               overflow: "auto",
               borderRadius: 2,
             }}
-            role="listbox"
             id={listId}
           >
             {(filtersOpen || hasCampusFilters || !hasQuery) && (
@@ -537,9 +536,7 @@ export function GlobalSearch({ compact, autoFocus, onClose, inputRef }: Props) {
                         setFiltersOpen(true);
                       }}
                       MenuProps={{
-                        // Keep menu inside the ClickAwayListener tree so picking a role
-                        // does not dismiss the campus filter panel.
-                        disablePortal: true,
+                        // Portaled menu; ClickAwayListener ignores MuiMenu portals.
                         PaperProps: {
                           sx: { maxHeight: 280 },
                         },
@@ -592,7 +589,7 @@ export function GlobalSearch({ compact, autoFocus, onClose, inputRef }: Props) {
                 </Typography>
               </Box>
             )}
-            <List dense disablePadding>
+            <List dense disablePadding role="listbox" aria-label="Search results">
               {flat.map((item, index) => (
                 <ListItemButton
                   key={item.key}
