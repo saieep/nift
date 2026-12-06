@@ -63,6 +63,7 @@ export function HelpMenu() {
           <Box component="ul" sx={{ m: 0, pl: 2.5, "& li": { mb: 1.25 } }}>
             <Typography component="li" variant="body2">
               Browse the campus feed for people, shoot posts, and open requests.
+              Use the header search Filter control for department or role.
             </Typography>
             <Typography component="li" variant="body2">
               Post a shoot or create a typed request when you need a model,

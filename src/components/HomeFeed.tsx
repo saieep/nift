@@ -8,11 +8,7 @@ import {
   Box,
   Button,
   Chip,
-  FormControl,
-  InputLabel,
-  MenuItem,
   Paper,
-  Select,
   Stack,
   TextField,
   Typography,
@@ -21,12 +17,21 @@ import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import FavoriteIcon from "@mui/icons-material/Favorite";
 import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorder";
 import IconButton from "@mui/material/IconButton";
-import { ALL_ROLES, REQUEST_TYPE_LABELS, ROLE_LABELS } from "@/lib/roles";
+import { compareFeedItems, postHasImage } from "@/lib/feed-sort";
+import { REQUEST_TYPE_LABELS, ROLE_LABELS } from "@/lib/roles";
 import { StatusChip } from "@/components/StatusChip";
 import { UserAvatar } from "@/components/UserAvatar";
 import { mediaUrl } from "@/lib/media";
-import { brandColors } from "@/theme";
+import { brandColors, tokens } from "@/theme";
 import type { RequestStatus, RequestType, Role } from "@prisma/client";
+
+const cardHoverSx = {
+  transition: "border-color 0.15s, box-shadow 0.15s",
+  "&:hover": {
+    borderColor: "primary.main",
+    boxShadow: brandColors.glowSoft,
+  },
+} as const;
 
 type Member = {
   id: string;
@@ -35,6 +40,7 @@ type Member = {
   department: string;
   semester: number;
   avatarPath: string | null;
+  createdAt?: string;
   roles: { role: Role }[];
   portfolio: { bio: string } | null;
 };
@@ -72,17 +78,16 @@ type RequestCard = {
 };
 
 type FeedItem =
-  | { kind: "post"; at: number; data: Post }
-  | { kind: "member"; at: number; data: Member }
-  | { kind: "request"; at: number; data: RequestCard };
+  | { kind: "post"; bucket: number; at: number; data: Post }
+  | { kind: "member"; bucket: number; at: number; data: Member }
+  | { kind: "request"; bucket: number; at: number; data: RequestCard };
 
 export function HomeFeed({ currentUserId }: { currentUserId: string }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const urlQ = searchParams.get("q") || "";
-  const [q, setQ] = useState(urlQ);
-  const [role, setRole] = useState("");
-  const [department, setDepartment] = useState("");
+  const urlRole = searchParams.get("role") || "";
+  const urlDepartment = searchParams.get("department") || "";
   const [members, setMembers] = useState<Member[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
   const [requests, setRequests] = useState<RequestCard[]>([]);
@@ -93,7 +98,11 @@ export function HomeFeed({ currentUserId }: { currentUserId: string }) {
   const composerRef = useRef<HTMLFormElement | null>(null);
   const captionRef = useRef<HTMLTextAreaElement | null>(null);
 
-  async function load(nextQ = q, nextRole = role, nextDepartment = department) {
+  async function load(
+    nextQ = urlQ,
+    nextRole = urlRole,
+    nextDepartment = urlDepartment
+  ) {
     setLoading(true);
     const params = new URLSearchParams();
     if (nextQ) params.set("q", nextQ);
@@ -118,10 +127,9 @@ export function HomeFeed({ currentUserId }: { currentUserId: string }) {
   }
 
   useEffect(() => {
-    setQ(urlQ);
-    void load(urlQ, role, department);
+    void load(urlQ, urlRole, urlDepartment);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [urlQ]);
+  }, [urlQ, urlRole, urlDepartment]);
 
   useEffect(() => {
     function focusComposer() {
@@ -135,25 +143,32 @@ export function HomeFeed({ currentUserId }: { currentUserId: string }) {
     return () => window.removeEventListener("hashchange", focusComposer);
   }, []);
 
+  const hasActiveFilters = Boolean(urlQ || urlRole || urlDepartment);
+
   const items = useMemo<FeedItem[]>(() => {
     const list: FeedItem[] = [
       ...posts.map((p) => ({
         kind: "post" as const,
+        bucket: postHasImage(p.assets) ? 0 : 1,
         at: new Date(p.createdAt).getTime(),
         data: p,
       })),
       ...members.map((m, i) => ({
         kind: "member" as const,
-        at: Date.now() - i * 1000,
+        bucket: 1,
+        at: m.createdAt
+          ? new Date(m.createdAt).getTime()
+          : Date.now() - (i + 1) * 1000,
         data: m,
       })),
       ...requests.map((r) => ({
         kind: "request" as const,
+        bucket: 1,
         at: new Date(r.createdAt).getTime(),
         data: r,
       })),
     ];
-    return list.sort((a, b) => b.at - a.at);
+    return list.sort(compareFeedItems);
   }, [posts, members, requests]);
 
   async function createPost(e: FormEvent) {
@@ -236,58 +251,34 @@ export function HomeFeed({ currentUserId }: { currentUserId: string }) {
 
   return (
     <Stack spacing={1.5}>
-      <Paper sx={{ p: 1.5 }}>
-        <Typography variant="h5" mb={0.5}>
+      <Box>
+        <Typography variant="h5" mb={0.25}>
           Campus feed
         </Typography>
-        <Typography variant="body2" color="text.secondary" mb={1.5}>
-          Browse members, shoot posts, and open request highlights.
+        <Typography variant="body2" color="text.secondary">
+          Image posts stay on top. Use header search to filter by people, department, or role.
         </Typography>
-        <Stack
-          component="form"
-          spacing={1}
-          onSubmit={(e) => {
-            e.preventDefault();
-            void load();
-          }}
-        >
-          <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
-            <TextField
+        {hasActiveFilters && (
+          <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap mt={1}>
+            {urlQ && <Chip size="small" label={`Search: ${urlQ}`} />}
+            {urlDepartment && <Chip size="small" label={`Dept: ${urlDepartment}`} />}
+            {urlRole && (
+              <Chip
+                size="small"
+                label={`Role: ${ROLE_LABELS[urlRole as Role] || urlRole}`}
+              />
+            )}
+            <Chip
               size="small"
-              label="Search people"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              fullWidth
+              variant="outlined"
+              label="Clear filters"
+              component={Link}
+              href="/feed"
+              clickable
             />
-            <TextField
-              size="small"
-              label="Department"
-              value={department}
-              onChange={(e) => setDepartment(e.target.value)}
-              fullWidth
-            />
-            <FormControl size="small" fullWidth>
-              <InputLabel id="role-filter">Role</InputLabel>
-              <Select
-                labelId="role-filter"
-                label="Role"
-                value={role}
-                onChange={(e) => setRole(e.target.value)}
-              >
-                <MenuItem value="">All roles</MenuItem>
-                {ALL_ROLES.map((r) => (
-                  <MenuItem key={r} value={r}>
-                    {ROLE_LABELS[r]}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-            <Button type="submit" variant="contained" sx={{ minHeight: 40, whiteSpace: "nowrap" }}>
-              Filter
-            </Button>
           </Stack>
-        </Stack>
-      </Paper>
+        )}
+      </Box>
 
       <Paper
         id="composer"
@@ -350,11 +341,7 @@ export function HomeFeed({ currentUserId }: { currentUserId: string }) {
                 key={`post-${p.id}`}
                 sx={{
                   p: 1.5,
-                  transition: "border-color 0.15s, box-shadow 0.15s",
-                  "&:hover": {
-                    borderColor: "primary.main",
-                    boxShadow: "0 0 16px rgba(0,180,255,0.2)",
-                  },
+                  ...cardHoverSx,
                 }}
               >
                 <Stack direction="row" spacing={1.25} alignItems="center" mb={1}>
@@ -450,11 +437,7 @@ export function HomeFeed({ currentUserId }: { currentUserId: string }) {
                 key={`member-${m.id}`}
                 sx={{
                   p: 1.5,
-                  transition: "border-color 0.15s, box-shadow 0.15s",
-                  "&:hover": {
-                    borderColor: "primary.main",
-                    boxShadow: "0 0 16px rgba(0,180,255,0.2)",
-                  },
+                  ...cardHoverSx,
                 }}
               >
                 <Stack direction="row" spacing={1.25} alignItems="flex-start">
@@ -490,10 +473,10 @@ export function HomeFeed({ currentUserId }: { currentUserId: string }) {
                     sx={{
                       minHeight: 40,
                       color: "text.primary",
-                      borderColor: "rgba(245,247,255,0.35)",
+                      borderColor: tokens.border.subtle,
                       "&:hover": {
                         borderColor: "primary.main",
-                        boxShadow: "0 0 12px rgba(0,180,255,0.2)",
+                        boxShadow: brandColors.glowSoft,
                       },
                     }}
                   >
@@ -515,15 +498,24 @@ export function HomeFeed({ currentUserId }: { currentUserId: string }) {
                 textDecoration: "none",
                 color: "inherit",
                 display: "block",
+                ...cardHoverSx,
                 "&:hover": {
+                  ...cardHoverSx["&:hover"],
                   bgcolor: "action.hover",
-                  borderColor: "primary.main",
-                  boxShadow: "0 0 16px rgba(0,180,255,0.2)",
                 },
               }}
             >
               <Stack direction="row" spacing={1} alignItems="center" mb={0.75} flexWrap="wrap" useFlexGap>
-                <Chip size="small" label={REQUEST_TYPE_LABELS[r.type]} color="secondary" variant="outlined" />
+                <Chip
+                  size="small"
+                  label={REQUEST_TYPE_LABELS[r.type]}
+                  variant="outlined"
+                  sx={{
+                    color: "text.primary",
+                    borderColor: tokens.border.strong,
+                    bgcolor: "background.default",
+                  }}
+                />
                 <StatusChip status={r.status} />
                 <Typography variant="caption" color="text.secondary">
                   {r._count.applications} applications

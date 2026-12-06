@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { AppBar, Box, IconButton, Stack, Toolbar } from "@mui/material";
 import MenuIcon from "@mui/icons-material/Menu";
 import SearchIcon from "@mui/icons-material/Search";
@@ -11,6 +11,19 @@ import { CreateMenu } from "@/components/header/CreateMenu";
 import { NotificationBell } from "@/components/header/NotificationBell";
 import { HelpMenu } from "@/components/header/HelpMenu";
 import { UserMenu } from "@/components/header/UserMenu";
+
+function HeaderSearch(props: {
+  compact?: boolean;
+  autoFocus?: boolean;
+  onClose?: () => void;
+  inputRef?: React.RefObject<HTMLInputElement | null>;
+}) {
+  return (
+    <Suspense fallback={<Box sx={{ width: "100%", minHeight: props.compact ? 40 : 42 }} />}>
+      <GlobalSearch {...props} />
+    </Suspense>
+  );
+}
 
 type Props = {
   me: {
@@ -81,7 +94,7 @@ export function AppHeader({ me, onOpenLeft }: Props) {
               sx={{ width: "100%", minWidth: 0 }}
             >
               <Box sx={{ flex: 1, minWidth: 0 }}>
-                <GlobalSearch
+                <HeaderSearch
                   compact
                   autoFocus
                   inputRef={searchInputRef}
@@ -126,7 +139,7 @@ export function AppHeader({ me, onOpenLeft }: Props) {
                   px: 1,
                 }}
               >
-                <GlobalSearch inputRef={searchInputRef} />
+                <HeaderSearch inputRef={searchInputRef} />
               </Box>
 
               <Box sx={{ flexGrow: { xs: 1, md: 0 } }} />

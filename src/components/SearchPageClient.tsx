@@ -8,26 +8,38 @@ import {
   Button,
   Chip,
   CircularProgress,
+  FormControl,
+  InputLabel,
+  MenuItem,
   Paper,
+  Select,
   Stack,
   TextField,
   Typography,
 } from "@mui/material";
-import { REQUEST_TYPE_LABELS, ROLE_LABELS } from "@/lib/roles";
+import { buildCampusFeedHref, buildSearchHref } from "@/lib/feed-sort";
+import { ALL_ROLES, REQUEST_TYPE_LABELS, ROLE_LABELS } from "@/lib/roles";
 import { UserAvatar } from "@/components/UserAvatar";
+import { brandColors } from "@/theme";
 import type { SearchResults } from "@/components/header/GlobalSearch";
 
 export function SearchPageClient() {
   const router = useRouter();
   const params = useSearchParams();
   const initialQ = params.get("q") || "";
+  const initialRole = params.get("role") || "";
+  const initialDepartment = params.get("department") || "";
   const [q, setQ] = useState(initialQ);
+  const [role, setRole] = useState(initialRole);
+  const [department, setDepartment] = useState(initialDepartment);
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<SearchResults | null>(null);
 
   useEffect(() => {
     setQ(initialQ);
-  }, [initialQ]);
+    setRole(initialRole);
+    setDepartment(initialDepartment);
+  }, [initialQ, initialRole, initialDepartment]);
 
   useEffect(() => {
     const query = initialQ.trim();
@@ -39,9 +51,13 @@ export function SearchPageClient() {
     async function run() {
       setLoading(true);
       try {
-        const res = await fetch(
-          `/api/search?q=${encodeURIComponent(query)}&scope=page`
-        );
+        const search = new URLSearchParams({
+          q: query,
+          scope: "page",
+        });
+        if (initialRole) search.set("role", initialRole);
+        if (initialDepartment) search.set("department", initialDepartment);
+        const res = await fetch(`/api/search?${search.toString()}`);
         if (!res.ok || cancelled) return;
         const data = (await res.json()) as SearchResults;
         if (!cancelled) setResults(data);
@@ -53,13 +69,24 @@ export function SearchPageClient() {
     return () => {
       cancelled = true;
     };
-  }, [initialQ]);
+  }, [initialQ, initialRole, initialDepartment]);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    const next = q.trim();
-    router.push(next ? `/search?q=${encodeURIComponent(next)}` : "/search");
+    router.push(
+      buildSearchHref({
+        q,
+        role,
+        department,
+      })
+    );
   }
+
+  const feedHref = buildCampusFeedHref({
+    q: initialQ,
+    role: initialRole,
+    department: initialDepartment,
+  });
 
   const empty =
     results &&
@@ -77,28 +104,55 @@ export function SearchPageClient() {
         <Typography variant="body2" color="text.secondary" mb={1.5}>
           People, open requests, shoot posts, and gear across campus.
         </Typography>
-        <Stack component="form" direction={{ xs: "column", sm: "row" }} spacing={1} onSubmit={submit}>
-          <TextField
-            size="small"
-            fullWidth
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Search people, shoots, requests, gear"
-            aria-label="Search query"
-          />
-          <Button type="submit" variant="contained" sx={{ minHeight: 40, whiteSpace: "nowrap" }}>
-            Search
-          </Button>
-          {initialQ && (
-            <Button
-              component={Link}
-              href={`/feed?q=${encodeURIComponent(initialQ)}`}
-              variant="outlined"
-              sx={{ minHeight: 40, whiteSpace: "nowrap" }}
-            >
-              Open in feed
+        <Stack component="form" spacing={1} onSubmit={submit}>
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
+            <TextField
+              size="small"
+              fullWidth
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Search people, shoots, requests, gear"
+              aria-label="Search query"
+            />
+            <TextField
+              size="small"
+              fullWidth
+              label="Department"
+              value={department}
+              onChange={(e) => setDepartment(e.target.value)}
+            />
+            <FormControl size="small" fullWidth>
+              <InputLabel id="search-role-filter">Role</InputLabel>
+              <Select
+                labelId="search-role-filter"
+                label="Role"
+                value={role}
+                onChange={(e) => setRole(e.target.value)}
+              >
+                <MenuItem value="">All roles</MenuItem>
+                {ALL_ROLES.map((r) => (
+                  <MenuItem key={r} value={r}>
+                    {ROLE_LABELS[r]}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          </Stack>
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
+            <Button type="submit" variant="contained" sx={{ minHeight: 40, whiteSpace: "nowrap" }}>
+              Search
             </Button>
-          )}
+            {(initialQ || initialRole || initialDepartment) && (
+              <Button
+                component={Link}
+                href={feedHref}
+                variant="outlined"
+                sx={{ minHeight: 40, whiteSpace: "nowrap" }}
+              >
+                Open in feed
+              </Button>
+            )}
+          </Stack>
         </Stack>
       </Paper>
 
@@ -163,7 +217,7 @@ export function SearchPageClient() {
           {results.posts.map((p) => (
             <ResultRow
               key={p.id}
-              href={`/feed?q=${encodeURIComponent(initialQ)}`}
+              href={feedHref}
               avatarName={`${p.author.firstName} ${p.author.lastName}`}
               avatarPath={p.author.avatarPath}
               title={p.caption.trim() || "Shoot post"}
@@ -234,7 +288,7 @@ function ResultRow({
         "&:hover": {
           bgcolor: "action.hover",
           borderColor: "primary.main",
-          boxShadow: "0 0 16px rgba(0,180,255,0.2)",
+          boxShadow: brandColors.glowSoft,
         },
       }}
     >

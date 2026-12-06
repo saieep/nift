@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { RequestType } from "@prisma/client";
 import { auth } from "@/lib/auth";
+import { compareFeedItems, postHasImage } from "@/lib/feed-sort";
 import { prisma } from "@/lib/prisma";
 import { ALL_REQUEST_TYPES, REQUEST_TYPE_LABELS } from "@/lib/roles";
 
@@ -24,7 +25,7 @@ export async function GET(req: Request) {
   const department = (searchParams.get("department") || "").trim();
   const requestTypes = q ? matchRequestTypes(q) : [];
 
-  const [members, posts, requests] = await Promise.all([
+  const [members, postsRaw, requests] = await Promise.all([
     prisma.user.findMany({
       where: {
         id: { not: session.user.id },
@@ -47,6 +48,7 @@ export async function GET(req: Request) {
         department: true,
         semester: true,
         avatarPath: true,
+        createdAt: true,
         roles: { select: { role: true } },
         portfolio: { select: { bio: true } },
       },
@@ -121,7 +123,21 @@ export async function GET(req: Request) {
     }),
   ]);
 
-  const postsWithLikes = posts.map(({ likes, _count, ...post }) => ({
+  // Image portfolio posts first (by recency), then non-image posts by recency.
+  const postsSorted = [...postsRaw].sort((a, b) =>
+    compareFeedItems(
+      {
+        bucket: postHasImage(a.assets) ? 0 : 1,
+        at: a.createdAt.getTime(),
+      },
+      {
+        bucket: postHasImage(b.assets) ? 0 : 1,
+        at: b.createdAt.getTime(),
+      }
+    )
+  );
+
+  const postsWithLikes = postsSorted.map(({ likes, _count, ...post }) => ({
     ...post,
     likeCount: _count.likes,
     likedByMe: likes.length > 0,
