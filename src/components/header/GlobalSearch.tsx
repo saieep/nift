@@ -9,9 +9,11 @@ import {
   type KeyboardEvent,
 } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   Box,
+  Button,
+  Chip,
   CircularProgress,
   ClickAwayListener,
   InputAdornment,
@@ -24,8 +26,11 @@ import {
   Typography,
 } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
-import { REQUEST_TYPE_LABELS, ROLE_LABELS } from "@/lib/roles";
+import TuneIcon from "@mui/icons-material/Tune";
+import { buildCampusFeedHref, buildSearchHref } from "@/lib/feed-sort";
+import { ALL_ROLES, REQUEST_TYPE_LABELS, ROLE_LABELS } from "@/lib/roles";
 import { UserAvatar } from "@/components/UserAvatar";
+import { brandColors, tokens } from "@/theme";
 import type { Role, RequestType } from "@prisma/client";
 
 export type SearchResults = {
@@ -85,9 +90,10 @@ type FlatItem = {
   avatarPath?: string | null;
 };
 
-function flattenResults(data: SearchResults | null): FlatItem[] {
+function flattenResults(data: SearchResults | null, filters: { q: string; role: string; department: string }): FlatItem[] {
   if (!data) return [];
   const items: FlatItem[] = [];
+  const feedHref = buildCampusFeedHref(filters);
   for (const p of data.people) {
     items.push({
       key: `person-${p.id}`,
@@ -112,7 +118,7 @@ function flattenResults(data: SearchResults | null): FlatItem[] {
     const caption = p.caption.trim() || "Shoot post";
     items.push({
       key: `post-${p.id}`,
-      href: `/feed?q=${encodeURIComponent(data.query)}`,
+      href: feedHref,
       primary: caption.length > 60 ? `${caption.slice(0, 57)}…` : caption,
       secondary: `Post · ${p.author.firstName} ${p.author.lastName}`,
       avatarName: `${p.author.firstName} ${p.author.lastName}`,
@@ -141,20 +147,43 @@ type Props = {
 
 export function GlobalSearch({ compact, autoFocus, onClose, inputRef }: Props) {
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const listId = useId();
-  const [query, setQuery] = useState("");
+  const urlQ = searchParams.get("q") || "";
+  const urlRole = searchParams.get("role") || "";
+  const urlDepartment = searchParams.get("department") || "";
+
+  const [query, setQuery] = useState(urlQ);
+  const [role, setRole] = useState(urlRole);
+  const [department, setDepartment] = useState(urlDepartment);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<SearchResults | null>(null);
   const [activeIndex, setActiveIndex] = useState(-1);
   const localInputRef = useRef<HTMLInputElement | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const flat = flattenResults(results);
+
+  const filters = {
+    q: query.trim(),
+    role: role.trim(),
+    department: department.trim(),
+  };
+  const flat = flattenResults(results, filters);
   const hasQuery = query.trim().length > 0;
+  const hasCampusFilters = Boolean(filters.role || filters.department);
+  const hasAnyFilter = Boolean(filters.q || filters.role || filters.department);
   const shortcutLabel =
     typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform)
       ? "⌘K"
       : "Ctrl K";
+
+  useEffect(() => {
+    setQuery(urlQ);
+    setRole(urlRole);
+    setDepartment(urlDepartment);
+  }, [urlQ, urlRole, urlDepartment]);
 
   const setInputRef = useCallback(
     (node: HTMLInputElement | null) => {
@@ -166,8 +195,14 @@ export function GlobalSearch({ compact, autoFocus, onClose, inputRef }: Props) {
     [inputRef]
   );
 
-  const runSearch = useCallback(async (q: string) => {
+  const runSearch = useCallback(async (q: string, nextRole: string, nextDepartment: string) => {
     const trimmed = q.trim();
+    if (!trimmed && !nextRole.trim() && !nextDepartment.trim()) {
+      setResults(null);
+      setLoading(false);
+      return;
+    }
+    // Typeahead still needs a text query; role/dept alone apply via feed.
     if (!trimmed) {
       setResults(null);
       setLoading(false);
@@ -175,7 +210,10 @@ export function GlobalSearch({ compact, autoFocus, onClose, inputRef }: Props) {
     }
     setLoading(true);
     try {
-      const res = await fetch(`/api/search?q=${encodeURIComponent(trimmed)}&scope=typeahead`);
+      const params = new URLSearchParams({ q: trimmed, scope: "typeahead" });
+      if (nextRole.trim()) params.set("role", nextRole.trim());
+      if (nextDepartment.trim()) params.set("department", nextDepartment.trim());
+      const res = await fetch(`/api/search?${params.toString()}`);
       if (!res.ok) {
         setResults(null);
         return;
@@ -197,35 +235,58 @@ export function GlobalSearch({ compact, autoFocus, onClose, inputRef }: Props) {
     }
     setLoading(true);
     debounceRef.current = setTimeout(() => {
-      void runSearch(query);
+      void runSearch(query, role, department);
     }, 220);
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
-  }, [query, runSearch]);
+  }, [query, role, department, runSearch]);
+
+  function closePanel() {
+    setOpen(false);
+    setFiltersOpen(false);
+    setActiveIndex(-1);
+    onClose?.();
+  }
+
+  function applyToFeed() {
+    closePanel();
+    router.push(buildCampusFeedHref(filters));
+  }
 
   function goToSeeAll() {
-    const q = query.trim();
-    if (!q) return;
-    setOpen(false);
-    onClose?.();
-    router.push(`/search?q=${encodeURIComponent(q)}`);
+    if (!hasQuery && !hasCampusFilters) return;
+    closePanel();
+    if (hasQuery) {
+      router.push(buildSearchHref(filters));
+    } else {
+      router.push(buildCampusFeedHref(filters));
+    }
+  }
+
+  function clearCampusFilters() {
+    setRole("");
+    setDepartment("");
+    if (pathname === "/feed" || pathname === "/search") {
+      router.push(
+        pathname === "/feed"
+          ? buildCampusFeedHref({ q: query })
+          : buildSearchHref({ q: query })
+      );
+    }
   }
 
   function activateItem(index: number) {
     const item = flat[index];
     if (!item) return;
-    setOpen(false);
-    onClose?.();
+    closePanel();
     router.push(item.href);
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
     if (e.key === "Escape") {
       e.preventDefault();
-      setOpen(false);
-      setActiveIndex(-1);
-      onClose?.();
+      closePanel();
       localInputRef.current?.blur();
       return;
     }
@@ -233,17 +294,16 @@ export function GlobalSearch({ compact, autoFocus, onClose, inputRef }: Props) {
       e.preventDefault();
       if (!open) setOpen(true);
       setActiveIndex((i) => {
-        const max = flat.length; // include "see all" as last
-        if (max === 0 && !hasQuery) return -1;
-        const total = flat.length + (hasQuery ? 1 : 0);
-        return total === 0 ? -1 : (i + 1) % total;
+        const total = flat.length + (query.trim() ? 1 : 0);
+        if (total === 0) return -1;
+        return (i + 1) % total;
       });
       return;
     }
     if (e.key === "ArrowUp") {
       e.preventDefault();
       setActiveIndex((i) => {
-        const total = flat.length + (hasQuery ? 1 : 0);
+        const total = flat.length + (query.trim() ? 1 : 0);
         if (total === 0) return -1;
         return i <= 0 ? total - 1 : i - 1;
       });
@@ -251,23 +311,26 @@ export function GlobalSearch({ compact, autoFocus, onClose, inputRef }: Props) {
     }
     if (e.key === "Enter") {
       e.preventDefault();
-      const total = flat.length + (hasQuery ? 1 : 0);
       if (activeIndex >= 0 && activeIndex < flat.length) {
         activateItem(activeIndex);
-      } else if (activeIndex === flat.length || (activeIndex < 0 && hasQuery)) {
+      } else if (query.trim()) {
         goToSeeAll();
-      } else if (total === 0 && hasQuery) {
-        goToSeeAll();
+      } else if (role.trim() || department.trim()) {
+        applyToFeed();
       }
     }
   }
 
-  const showDropdown = open && hasQuery;
+  const showDropdown = open;
+  const filterCount = [role, department].filter(Boolean).length;
+  // Footer row is only for text search "see all" — avoid duplicating Apply to feed.
+  const showSeeAll = hasQuery;
 
   return (
     <ClickAwayListener
       onClickAway={() => {
         setOpen(false);
+        setFiltersOpen(false);
         setActiveIndex(-1);
       }}
     >
@@ -292,7 +355,7 @@ export function GlobalSearch({ compact, autoFocus, onClose, inputRef }: Props) {
           aria-activedescendant={
             activeIndex >= 0 && activeIndex < flat.length
               ? `${listId}-item-${activeIndex}`
-              : activeIndex === flat.length
+              : activeIndex === flat.length && showSeeAll
                 ? `${listId}-see-all`
                 : undefined
           }
@@ -306,39 +369,85 @@ export function GlobalSearch({ compact, autoFocus, onClose, inputRef }: Props) {
               <InputAdornment position="end">
                 {loading ? (
                   <CircularProgress size={16} sx={{ mr: 0.5 }} />
-                ) : !compact ? (
-                  <Box
-                    component="kbd"
-                    sx={{
-                      display: { xs: "none", md: "inline-flex" },
-                      alignItems: "center",
-                      px: 0.75,
-                      py: 0.25,
-                      borderRadius: 1,
-                      border: "1px solid",
-                      borderColor: "divider",
-                      bgcolor: "background.paper",
-                      color: "text.secondary",
-                      fontSize: 11,
-                      fontFamily: "inherit",
-                      lineHeight: 1.2,
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    {shortcutLabel}
-                  </Box>
-                ) : null}
+                ) : (
+                  <Stack direction="row" spacing={0.5} alignItems="center">
+                    {filterCount > 0 && (
+                      <Chip
+                        size="small"
+                        label={String(filterCount)}
+                        variant="outlined"
+                        sx={{
+                          height: 22,
+                          minWidth: 22,
+                          color: "text.primary",
+                          borderColor: tokens.border.strong,
+                          bgcolor: "background.default",
+                          "& .MuiChip-label": {
+                            px: 0.75,
+                            fontWeight: 700,
+                            color: "primary.main",
+                          },
+                        }}
+                      />
+                    )}
+                    <Button
+                      size="small"
+                      onMouseDown={(e) => {
+                        // Keep dropdown open when toggling filters from the search field.
+                        e.preventDefault();
+                      }}
+                      onClick={() => {
+                        setOpen(true);
+                        setFiltersOpen((v) => !v);
+                      }}
+                      startIcon={<TuneIcon sx={{ fontSize: 16 }} />}
+                      aria-label="Campus feed filters"
+                      aria-expanded={filtersOpen}
+                      sx={{
+                        minHeight: 28,
+                        minWidth: compact ? 36 : undefined,
+                        px: compact ? 0.75 : 1,
+                        color: filterCount > 0 ? "secondary.main" : "text.secondary",
+                        fontSize: 12,
+                      }}
+                    >
+                      {compact ? "" : "Filter"}
+                    </Button>
+                    {!compact && (
+                      <Box
+                        component="kbd"
+                        sx={{
+                          display: { xs: "none", md: "inline-flex" },
+                          alignItems: "center",
+                          px: 0.75,
+                          py: 0.25,
+                          borderRadius: 1,
+                          border: "1px solid",
+                          borderColor: "divider",
+                          bgcolor: "background.paper",
+                          color: "text.secondary",
+                          fontSize: 11,
+                          fontFamily: "inherit",
+                          lineHeight: 1.2,
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {shortcutLabel}
+                      </Box>
+                    )}
+                  </Stack>
+                )}
               </InputAdornment>
             ),
             sx: {
               borderRadius: 999,
               bgcolor: "background.paper",
-              boxShadow: "0 0 14px rgba(0,180,255,0.12)",
-              "& fieldset": { borderColor: "rgba(0,180,255,0.22)" },
-              "&:hover fieldset": { borderColor: "rgba(0,180,255,0.4)" },
+              boxShadow: brandColors.glowSoft,
+              "& fieldset": { borderColor: tokens.border.strong },
+              "&:hover fieldset": { borderColor: "primary.main" },
               "&.Mui-focused fieldset": { borderColor: "primary.main" },
               "&.Mui-focused": {
-                boxShadow: "0 0 18px rgba(0,180,255,0.28), 0 0 28px rgba(123,92,255,0.12)",
+                boxShadow: brandColors.glowStrong,
               },
             },
           }}
@@ -359,21 +468,114 @@ export function GlobalSearch({ compact, autoFocus, onClose, inputRef }: Props) {
               left: 0,
               right: 0,
               zIndex: 1400,
-              maxHeight: 420,
+              maxHeight: 480,
               overflow: "auto",
               borderRadius: 2,
             }}
-            role="listbox"
             id={listId}
           >
-            {!loading && flat.length === 0 && (
+            {(filtersOpen || hasCampusFilters || !hasQuery) && (
+              <Box
+                px={1.5}
+                py={1.25}
+                sx={{ borderBottom: "1px solid", borderColor: "divider" }}
+                onMouseDown={() => {
+                  // Keep the panel open when focusing Department/Role (search input blurs).
+                  setOpen(true);
+                  setFiltersOpen(true);
+                }}
+              >
+                <Typography variant="caption" color="text.secondary" fontWeight={700} display="block" mb={1}>
+                  Campus feed filters
+                </Typography>
+                <Stack spacing={1}>
+                  <TextField
+                    size="small"
+                    label="Department"
+                    value={department}
+                    onChange={(e) => {
+                      setDepartment(e.target.value);
+                      setOpen(true);
+                      setFiltersOpen(true);
+                    }}
+                    onFocus={() => {
+                      setOpen(true);
+                      setFiltersOpen(true);
+                    }}
+                    fullWidth
+                    placeholder="e.g. Fashion Design"
+                    inputProps={{ "aria-label": "Filter by department" }}
+                  />
+                  {/* Native select avoids MUI Menu portal vs ClickAwayListener fights
+                      and keeps options exposed to assistive tech. */}
+                  <TextField
+                    select
+                    size="small"
+                    fullWidth
+                    label="Role"
+                    value={role}
+                    onChange={(e) => {
+                      setRole(e.target.value);
+                      setOpen(true);
+                      setFiltersOpen(true);
+                    }}
+                    onFocus={() => {
+                      setOpen(true);
+                      setFiltersOpen(true);
+                    }}
+                    InputLabelProps={{ shrink: true }}
+                    SelectProps={{
+                      native: true,
+                      inputProps: { "aria-label": "Role" },
+                    }}
+                  >
+                    <option value="">All roles</option>
+                    {ALL_ROLES.map((r) => (
+                      <option key={r} value={r}>
+                        {ROLE_LABELS[r]}
+                      </option>
+                    ))}
+                  </TextField>
+                  <Stack direction="row" spacing={1}>
+                    <Button
+                      variant="contained"
+                      size="small"
+                      onClick={applyToFeed}
+                      disabled={!hasAnyFilter}
+                      sx={{ minHeight: 36, flex: 1 }}
+                    >
+                      Apply to feed
+                    </Button>
+                    {(hasCampusFilters || hasQuery) && (
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        onClick={() => {
+                          setQuery("");
+                          clearCampusFilters();
+                          if (pathname === "/feed") {
+                            closePanel();
+                            router.push("/feed");
+                          }
+                        }}
+                        sx={{ minHeight: 36 }}
+                      >
+                        Clear
+                      </Button>
+                    )}
+                  </Stack>
+                </Stack>
+              </Box>
+            )}
+
+            {!loading && hasQuery && flat.length === 0 && (
               <Box px={2} py={1.5}>
                 <Typography variant="body2" color="text.secondary">
                   No results for “{query.trim()}”
                 </Typography>
               </Box>
             )}
-            <List dense disablePadding>
+            <List dense disablePadding role="listbox" aria-label="Search results">
               {flat.map((item, index) => (
                 <ListItemButton
                   key={item.key}
@@ -381,21 +583,18 @@ export function GlobalSearch({ compact, autoFocus, onClose, inputRef }: Props) {
                   selected={activeIndex === index}
                   component={Link}
                   href={item.href}
-                  onClick={() => {
-                    setOpen(false);
-                    onClose?.();
-                  }}
+                  onClick={closePanel}
                   sx={{
                     minHeight: 48,
                     alignItems: "flex-start",
                     py: 1,
                     "&.Mui-selected": {
                       backgroundImage: "none",
-                      bgcolor: "rgba(224,36,123,0.1)",
+                      bgcolor: "action.selected",
                       color: "text.primary",
                       "&:hover": {
                         backgroundImage: "none",
-                        bgcolor: "rgba(224,36,123,0.16)",
+                        bgcolor: "action.hover",
                       },
                     },
                   }}
@@ -417,22 +616,22 @@ export function GlobalSearch({ compact, autoFocus, onClose, inputRef }: Props) {
                   />
                 </ListItemButton>
               ))}
-              {hasQuery && (
+              {showSeeAll && (
                 <ListItemButton
                   id={`${listId}-see-all`}
                   selected={activeIndex === flat.length}
-                  onClick={goToSeeAll}
+                  onClick={() => goToSeeAll()}
                   sx={{
                     minHeight: 44,
                     borderTop: "1px solid",
                     borderColor: "divider",
                     "&.Mui-selected": {
                       backgroundImage: "none",
-                      bgcolor: "rgba(224,36,123,0.1)",
+                      bgcolor: "action.selected",
                       color: "secondary.main",
                       "&:hover": {
                         backgroundImage: "none",
-                        bgcolor: "rgba(224,36,123,0.16)",
+                        bgcolor: "action.hover",
                       },
                     },
                   }}

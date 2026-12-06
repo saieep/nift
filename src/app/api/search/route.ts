@@ -31,6 +31,8 @@ export async function GET(req: Request) {
 
   const { searchParams } = new URL(req.url);
   const q = (searchParams.get("q") || "").trim();
+  const roleFilter = (searchParams.get("role") || "").trim();
+  const departmentFilter = (searchParams.get("department") || "").trim();
   const scope = searchParams.get("scope") || "typeahead";
   const limit = scope === "page" ? PAGE_LIMIT : TYPEAHEAD_LIMIT;
 
@@ -51,12 +53,22 @@ export async function GET(req: Request) {
   const [people, requests, posts, gear] = await Promise.all([
     prisma.user.findMany({
       where: {
-        OR: [
-          { firstName: { contains: q } },
-          { lastName: { contains: q } },
-          { department: { contains: q } },
-          { email: { contains: q } },
-          ...(roles.length ? [{ roles: { some: { role: { in: roles } } } }] : []),
+        AND: [
+          {
+            OR: [
+              { firstName: { contains: q } },
+              { lastName: { contains: q } },
+              { department: { contains: q } },
+              { email: { contains: q } },
+              ...(roles.length ? [{ roles: { some: { role: { in: roles } } } }] : []),
+            ],
+          },
+          ...(departmentFilter
+            ? [{ department: { contains: departmentFilter } }]
+            : []),
+          ...(roleFilter
+            ? [{ roles: { some: { role: roleFilter as Role } } }]
+            : []),
         ],
       },
       select: {
@@ -135,6 +147,9 @@ export async function GET(req: Request) {
     prisma.ownedGear.findMany({
       where: {
         OR: [{ name: { contains: q } }, { description: { contains: q } }],
+        ...(departmentFilter
+          ? { user: { department: { contains: departmentFilter } } }
+          : {}),
       },
       select: {
         id: true,
