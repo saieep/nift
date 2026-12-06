@@ -4,6 +4,7 @@ import { RequestType } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { ALL_REQUEST_TYPES } from "@/lib/roles";
+import { isModelGender } from "@/lib/gender";
 
 export async function GET(req: Request) {
   const session = await auth();
@@ -51,6 +52,19 @@ export async function POST(req: Request) {
 
   try {
     const data = createSchema.parse(await req.json());
+
+    if (data.type === "MODEL") {
+      if (!isModelGender(data.requirements.gender)) {
+        return NextResponse.json(
+          {
+            error:
+              "Gender is required for model requests (Woman, Man, Non-binary, or Prefer not to say)",
+          },
+          { status: 400 }
+        );
+      }
+    }
+
     const request = await prisma.request.create({
       data: {
         ownerId: session.user.id,

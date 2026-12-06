@@ -252,6 +252,7 @@ async function main() {
       title: "Editorial model for campus courtyard lookbook",
       status: RequestStatus.OPEN,
       requirementsJson: JSON.stringify({
+        gender: "Woman",
         size: "B",
         height: "5'7\"+",
         features: "Strong jawline, natural look",
@@ -314,6 +315,7 @@ async function main() {
       status: RequestStatus.COMPLETED,
       completedAt: new Date(),
       requirementsJson: JSON.stringify({
+        gender: "Prefer not to say",
         size: "A–C",
         height: "Any",
         features: "Neutral palette",
@@ -440,38 +442,53 @@ async function main() {
     });
   }
 
+  // Tier-compliant sample graph (sem→tier: 1–2→1, 3–4→2, 5–6→3, 7–8→4)
+  // MENTOR: tara (sem2/t1) → kabir (sem6/t3) — senior mentor
   await prisma.mentorRequest.create({
     data: {
-      fromUserId: aria.id,
+      fromUserId: tara.id,
       toUserId: kabir.id,
       kind: MentorKind.MENTOR,
       status: MentorStatus.ACCEPTED,
     },
   });
 
+  // BUDDY peer pending: meera (sem4/t2) → isha (sem4/t2)
   await prisma.mentorRequest.create({
     data: {
       fromUserId: meera.id,
-      toUserId: aria.id,
+      toUserId: isha.id,
       kind: MentorKind.BUDDY,
       status: MentorStatus.PENDING,
     },
   });
 
+  // BUDDY junior: kabir (sem6/t3) → ria (sem3/t2)
   await prisma.mentorRequest.create({
     data: {
-      fromUserId: ria.id,
-      toUserId: kabir.id,
+      fromUserId: kabir.id,
+      toUserId: ria.id,
       kind: MentorKind.BUDDY,
       status: MentorStatus.ACCEPTED,
     },
   });
 
+  // BUDDY peer: aria (sem5/t3) → diya (sem5/t3)
   await prisma.mentorRequest.create({
     data: {
-      fromUserId: tara.id,
+      fromUserId: aria.id,
       toUserId: diya.id,
       kind: MentorKind.BUDDY,
+      status: MentorStatus.ACCEPTED,
+    },
+  });
+
+  // MENTOR: meera (sem4/t2) → dev (sem7/t4)
+  await prisma.mentorRequest.create({
+    data: {
+      fromUserId: meera.id,
+      toUserId: dev.id,
+      kind: MentorKind.MENTOR,
       status: MentorStatus.ACCEPTED,
     },
   });

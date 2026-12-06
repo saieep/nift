@@ -51,7 +51,8 @@ export function NetworkClient({ currentUserId }: { currentUserId: string }) {
     void load();
   }, []);
 
-  async function respond(id: string, action: "accept" | "decline") {
+  async function respond(id: string, action: "accept" | "decline" | "leave" | "cancel") {
+    setError("");
     const res = await fetch(`/api/mentor-requests/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -103,6 +104,9 @@ export function NetworkClient({ currentUserId }: { currentUserId: string }) {
                   </Typography>
                 </Box>
                 <Chip size="small" label="Mentor" />
+                <Button size="small" sx={{ minHeight: 36 }} onClick={() => respond(m.id, "leave")}>
+                  Leave
+                </Button>
               </Stack>
             );
           })}
@@ -135,6 +139,9 @@ export function NetworkClient({ currentUserId }: { currentUserId: string }) {
                   </Typography>
                 </Box>
                 <Chip size="small" label="Buddy" color="secondary" />
+                <Button size="small" sx={{ minHeight: 36 }} onClick={() => respond(m.id, "leave")}>
+                  Leave
+                </Button>
               </Stack>
             );
           })}
@@ -203,6 +210,11 @@ export function NetworkClient({ currentUserId }: { currentUserId: string }) {
                     {r.kind.toLowerCase()} · {r.status.toLowerCase()}
                   </Typography>
                 </Box>
+                {r.status === "PENDING" && (
+                  <Button size="small" sx={{ minHeight: 36 }} onClick={() => respond(r.id, "cancel")}>
+                    Cancel
+                  </Button>
+                )}
               </Stack>
             );
           })}

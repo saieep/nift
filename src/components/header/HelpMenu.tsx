@@ -73,7 +73,8 @@ export function HelpMenu() {
               shoot wraps.
             </Typography>
             <Typography component="li" variant="body2">
-              Use Buddy / mentor to connect with classmates across semesters.
+              Mentors must be a higher tier (senior); you can have one. Buddies
+              are peers or juniors — you can have several.
             </Typography>
           </Box>
           <Typography variant="body2" color="text.secondary" mt={2}>

@@ -3,6 +3,7 @@ import { MentorKind, MentorStatus } from "@prisma/client";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { validateMentorBuddyRelation } from "@/lib/tiers";
 
 export async function GET(req: Request) {
   const session = await auth();
@@ -24,6 +25,7 @@ export async function GET(req: Request) {
             firstName: true,
             lastName: true,
             department: true,
+            semester: true,
             avatarPath: true,
             roles: { select: { role: true } },
           },
@@ -44,6 +46,7 @@ export async function GET(req: Request) {
             firstName: true,
             lastName: true,
             department: true,
+            semester: true,
             avatarPath: true,
             roles: { select: { role: true } },
           },
@@ -60,6 +63,7 @@ export async function GET(req: Request) {
             firstName: true,
             lastName: true,
             department: true,
+            semester: true,
             avatarPath: true,
             roles: { select: { role: true } },
           },
@@ -79,6 +83,7 @@ export async function GET(req: Request) {
             firstName: true,
             lastName: true,
             department: true,
+            semester: true,
             avatarPath: true,
             roles: { select: { role: true } },
           },
@@ -89,6 +94,7 @@ export async function GET(req: Request) {
             firstName: true,
             lastName: true,
             department: true,
+            semester: true,
             avatarPath: true,
             roles: { select: { role: true } },
           },
@@ -117,9 +123,45 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Cannot request yourself" }, { status: 400 });
     }
 
-    const target = await prisma.user.findUnique({ where: { id: data.toUserId } });
-    if (!target) {
+    const [fromUser, target] = await Promise.all([
+      prisma.user.findUnique({
+        where: { id: session.user.id },
+        select: { id: true, semester: true },
+      }),
+      prisma.user.findUnique({
+        where: { id: data.toUserId },
+        select: { id: true, semester: true },
+      }),
+    ]);
+
+    if (!fromUser || !target) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+
+    const kind = data.kind as MentorKind;
+    const eligibility = validateMentorBuddyRelation({
+      kind,
+      fromSemester: fromUser.semester,
+      toSemester: target.semester,
+    });
+    if (!eligibility.ok) {
+      return NextResponse.json({ error: eligibility.error }, { status: eligibility.status });
+    }
+
+    if (kind === MentorKind.MENTOR) {
+      const existingMentor = await prisma.mentorRequest.findFirst({
+        where: {
+          fromUserId: session.user.id,
+          kind: MentorKind.MENTOR,
+          status: { in: [MentorStatus.PENDING, MentorStatus.ACCEPTED] },
+        },
+      });
+      if (existingMentor) {
+        return NextResponse.json(
+          { error: "You already have a mentor request or mentor" },
+          { status: 409 }
+        );
+      }
     }
 
     const existing = await prisma.mentorRequest.findUnique({
@@ -127,7 +169,7 @@ export async function POST(req: Request) {
         fromUserId_toUserId_kind: {
           fromUserId: session.user.id,
           toUserId: data.toUserId,
-          kind: data.kind as MentorKind,
+          kind,
         },
       },
     });
@@ -139,6 +181,7 @@ export async function POST(req: Request) {
           { status: 409 }
         );
       }
+      // Re-request after decline: re-check one-mentor (already done above for MENTOR)
       const updated = await prisma.mentorRequest.update({
         where: { id: existing.id },
         data: { status: MentorStatus.PENDING, createdAt: new Date() },
@@ -150,7 +193,7 @@ export async function POST(req: Request) {
       data: {
         fromUserId: session.user.id,
         toUserId: data.toUserId,
-        kind: data.kind as MentorKind,
+        kind,
         status: MentorStatus.PENDING,
       },
     });

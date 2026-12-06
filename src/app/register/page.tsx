@@ -96,7 +96,7 @@ export default function RegisterPage() {
               type="number"
               required
               fullWidth
-              inputProps={{ min: 1, max: 10 }}
+              inputProps={{ min: 1, max: 8 }}
               defaultValue={1}
             />
           </Stack>

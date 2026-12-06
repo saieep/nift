@@ -21,6 +21,7 @@ import {
 import { ALL_ROLES, ROLE_LABELS } from "@/lib/roles";
 import { UserAvatar } from "@/components/UserAvatar";
 import { mediaUrl } from "@/lib/media";
+import { semesterToTier, validateMentorBuddyRelation } from "@/lib/tiers";
 import type { Role } from "@prisma/client";
 
 type Asset = { id: string; path: string; mimeType: string; kind: "IMAGE" | "VIDEO" };
@@ -49,6 +50,10 @@ type Relation = {
 type Props = {
   editable: boolean;
   currentUserId: string;
+  viewerSemester?: number;
+  viewerHasMentor?: boolean;
+  /** Kinds already PENDING/ACCEPTED from viewer → this profile */
+  viewerLinkedKinds?: Array<"BUDDY" | "MENTOR">;
   user: {
     id: string;
     email: string;
@@ -69,6 +74,9 @@ type Props = {
 export function ProfileClient({
   editable,
   currentUserId,
+  viewerSemester,
+  viewerHasMentor = false,
+  viewerLinkedKinds = [],
   user,
   averageStars,
   relations,
@@ -85,9 +93,43 @@ export function ProfileClient({
   const accepted = relations.filter((r) => r.status === "ACCEPTED");
   const buddies = accepted.filter((r) => r.kind === "BUDDY");
   const mentors = accepted.filter((r) => r.kind === "MENTOR");
+  const userTier = semesterToTier(user.semester);
+  const canRequestBuddy =
+    viewerSemester != null &&
+    !viewerLinkedKinds.includes("BUDDY") &&
+    validateMentorBuddyRelation({
+      kind: "BUDDY",
+      fromSemester: viewerSemester,
+      toSemester: user.semester,
+    }).ok;
+  const canRequestMentor =
+    viewerSemester != null &&
+    !viewerHasMentor &&
+    !viewerLinkedKinds.includes("MENTOR") &&
+    validateMentorBuddyRelation({
+      kind: "MENTOR",
+      fromSemester: viewerSemester,
+      toSemester: user.semester,
+    }).ok;
 
   function other(rel: Relation) {
     return rel.fromUser.id === user.id ? rel.toUser : rel.fromUser;
+  }
+
+  async function leaveRelation(id: string) {
+    setError("");
+    const res = await fetch(`/api/mentor-requests/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "leave" }),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      setError(data.error || "Could not leave");
+      return;
+    }
+    setMessage("Connection ended");
+    router.refresh();
   }
 
   async function saveProfile(e: FormEvent) {
@@ -221,6 +263,7 @@ export function ProfileClient({
                 <Typography variant="h5">{name}</Typography>
                 <Typography color="text.secondary">
                   {user.department} · Sem {user.semester}
+                  {userTier != null ? ` · Tier ${userTier}` : ""}
                 </Typography>
                 <Typography variant="body2" color="text.secondary">
                   {user.email}
@@ -239,13 +282,27 @@ export function ProfileClient({
               ))}
             </Stack>
             {!editable && user.id !== currentUserId && (
-              <Stack direction="row" spacing={1} mt={1.25}>
-                <Button variant="contained" size="small" sx={{ minHeight: 40 }} onClick={() => sendRelation("BUDDY")}>
-                  Request buddy
-                </Button>
-                <Button variant="outlined" size="small" sx={{ minHeight: 40 }} onClick={() => sendRelation("MENTOR")}>
-                  Request mentor
-                </Button>
+              <Stack direction="row" spacing={1} mt={1.25} flexWrap="wrap" useFlexGap>
+                {canRequestBuddy && (
+                  <Button variant="contained" size="small" sx={{ minHeight: 40 }} onClick={() => sendRelation("BUDDY")}>
+                    Request buddy
+                  </Button>
+                )}
+                {canRequestMentor && (
+                  <Button variant="outlined" size="small" sx={{ minHeight: 40 }} onClick={() => sendRelation("MENTOR")}>
+                    Request mentor
+                  </Button>
+                )}
+                {!canRequestBuddy && !canRequestMentor && (
+                  <Typography variant="caption" color="text.secondary">
+                    {viewerLinkedKinds.includes("BUDDY") ||
+                    viewerLinkedKinds.includes("MENTOR")
+                      ? "Request already sent or accepted for this classmate."
+                      : viewerHasMentor
+                        ? "You already have a mentor. Leave them first to request another."
+                        : "No eligible buddy or mentor request for this classmate’s tier."}
+                  </Typography>
+                )}
               </Stack>
             )}
           </Box>
@@ -265,6 +322,8 @@ export function ProfileClient({
           {mentors.map((m) => {
             const p = other(m);
             const n = `${p.firstName} ${p.lastName}`;
+            const canLeave =
+              m.fromUser.id === currentUserId || m.toUser.id === currentUserId;
             return (
               <Stack key={m.id} direction="row" spacing={1} alignItems="center">
                 <UserAvatar name={n} avatarPath={p.avatarPath} size={36} />
@@ -278,12 +337,19 @@ export function ProfileClient({
                   {n}
                 </Typography>
                 <Chip size="small" label="Mentor" />
+                {canLeave && (
+                  <Button size="small" sx={{ minHeight: 36 }} onClick={() => leaveRelation(m.id)}>
+                    Leave
+                  </Button>
+                )}
               </Stack>
             );
           })}
           {buddies.map((m) => {
             const p = other(m);
             const n = `${p.firstName} ${p.lastName}`;
+            const canLeave =
+              m.fromUser.id === currentUserId || m.toUser.id === currentUserId;
             return (
               <Stack key={m.id} direction="row" spacing={1} alignItems="center">
                 <UserAvatar name={n} avatarPath={p.avatarPath} size={36} />
@@ -297,6 +363,11 @@ export function ProfileClient({
                   {n}
                 </Typography>
                 <Chip size="small" label="Buddy" color="secondary" />
+                {canLeave && (
+                  <Button size="small" sx={{ minHeight: 36 }} onClick={() => leaveRelation(m.id)}>
+                    Leave
+                  </Button>
+                )}
               </Stack>
             );
           })}
@@ -315,7 +386,16 @@ export function ProfileClient({
             </Stack>
             <Stack direction={{ xs: "column", sm: "row" }} spacing={1.25}>
               <TextField name="department" label="Department" defaultValue={user.department} required fullWidth size="small" />
-              <TextField name="semester" label="Semester" type="number" defaultValue={user.semester} required fullWidth size="small" />
+              <TextField
+                name="semester"
+                label="Semester (1–8)"
+                type="number"
+                defaultValue={user.semester}
+                required
+                fullWidth
+                size="small"
+                inputProps={{ min: 1, max: 8 }}
+              />
             </Stack>
             <TextField label="Bio" value={bio} onChange={(e) => setBio(e.target.value)} multiline minRows={3} fullWidth size="small" />
             <FormGroup row>

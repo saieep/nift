@@ -19,6 +19,7 @@ import {
   Typography,
 } from "@mui/material";
 import { ALL_REQUEST_TYPES, REQUEST_TYPE_LABELS } from "@/lib/roles";
+import { MODEL_GENDER_OPTIONS } from "@/lib/gender";
 import type { RequestType } from "@prisma/client";
 
 const EQUIPMENT_CHECKS = [
@@ -33,6 +34,7 @@ const EQUIPMENT_CHECKS = [
 export default function NewRequestPage() {
   const router = useRouter();
   const [type, setType] = useState<RequestType>("MODEL");
+  const [gender, setGender] = useState("");
   const [equipment, setEquipment] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -54,7 +56,13 @@ export default function NewRequestPage() {
     let requirements: Record<string, unknown> = {};
 
     if (type === "MODEL") {
+      if (!gender) {
+        setError("Gender is required for model requests");
+        setLoading(false);
+        return;
+      }
       requirements = {
+        gender,
         size: form.get("size"),
         height: form.get("height"),
         features: form.get("features"),
@@ -136,6 +144,22 @@ export default function NewRequestPage() {
 
           {fields === "MODEL" && (
             <>
+              <FormControl fullWidth required>
+                <InputLabel id="gender-label">Gender</InputLabel>
+                <Select
+                  labelId="gender-label"
+                  label="Gender"
+                  value={gender}
+                  onChange={(e) => setGender(e.target.value)}
+                  required
+                >
+                  {MODEL_GENDER_OPTIONS.map((g) => (
+                    <MenuItem key={g} value={g}>
+                      {g}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
               <TextField name="size" label="Size (A–D)" required fullWidth />
               <TextField name="height" label="Height" required fullWidth />
               <TextField name="features" label="Features / aesthetics" required fullWidth multiline />

@@ -31,6 +31,7 @@ export type SidebarMe = {
   lastName: string;
   department: string;
   semester: number;
+  tier?: number | null;
   avatarPath: string | null;
   roles: { role: Role }[];
   ownedGear: { id: string; name: string }[];
@@ -69,6 +70,7 @@ export function LeftRail({ me }: { me: SidebarMe | null }) {
             </Typography>
             <Typography variant="body2" color="text.secondary" noWrap>
               {me.department} · Sem {me.semester}
+              {me.tier != null ? ` · Tier ${me.tier}` : ""}
             </Typography>
           </Box>
         </Stack>
