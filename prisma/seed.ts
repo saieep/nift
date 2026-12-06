@@ -9,6 +9,7 @@ import {
   MentorStatus,
 } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { randomBytes } from "crypto";
 import fs from "fs";
 import path from "path";
 
@@ -73,8 +74,10 @@ async function main() {
   await prisma.review.deleteMany();
   await prisma.application.deleteMany();
   await prisma.request.deleteMany();
+  await prisma.postLike.deleteMany();
   await prisma.postAsset.deleteMany();
   await prisma.post.deleteMany();
+  await prisma.portfolioShareLink.deleteMany();
   await prisma.mentorRequest.deleteMany();
   await prisma.portfolioAsset.deleteMany();
   await prisma.portfolio.deleteMany();
@@ -425,8 +428,9 @@ async function main() {
     },
   ];
 
+  const createdPosts = [];
   for (const post of posts) {
-    await prisma.post.create({
+    const created = await prisma.post.create({
       data: {
         authorId: post.authorId,
         caption: post.caption,
@@ -440,7 +444,32 @@ async function main() {
         },
       },
     });
+    createdPosts.push(created);
   }
+
+  // Sample likes (one per user per post via unique constraint)
+  if (createdPosts[0]) {
+    await prisma.postLike.create({
+      data: { postId: createdPosts[0].id, userId: aria.id },
+    });
+    await prisma.postLike.create({
+      data: { postId: createdPosts[0].id, userId: meera.id },
+    });
+  }
+  if (createdPosts[1]) {
+    await prisma.postLike.create({
+      data: { postId: createdPosts[1].id, userId: kabir.id },
+    });
+  }
+
+  const ariaShareToken = randomBytes(24).toString("base64url");
+  await prisma.portfolioShareLink.create({
+    data: {
+      userId: aria.id,
+      token: ariaShareToken,
+    },
+  });
+  console.log("Demo portfolio share path: /p/" + ariaShareToken);
 
   // Tier-compliant sample graph (sem→tier: 1–2→1, 3–4→2, 5–6→3, 7–8→4)
   // MENTOR: tara (sem2/t1) → kabir (sem6/t3) — senior mentor

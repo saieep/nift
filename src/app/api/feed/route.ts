@@ -81,6 +81,12 @@ export async function GET(req: Request) {
           },
         },
         assets: { orderBy: { sortOrder: "asc" } },
+        _count: { select: { likes: true } },
+        likes: {
+          where: { userId: session.user.id },
+          select: { id: true },
+          take: 1,
+        },
       },
       orderBy: { createdAt: "desc" },
       take: 30,
@@ -115,5 +121,11 @@ export async function GET(req: Request) {
     }),
   ]);
 
-  return NextResponse.json({ members, posts, requests });
+  const postsWithLikes = posts.map(({ likes, _count, ...post }) => ({
+    ...post,
+    likeCount: _count.likes,
+    likedByMe: likes.length > 0,
+  }));
+
+  return NextResponse.json({ members, posts: postsWithLikes, requests });
 }

@@ -28,7 +28,7 @@ const items = [
     icon: <AssignmentOutlinedIcon fontSize="small" />,
   },
   {
-    href: "/profile",
+    href: "/profile#share",
     label: "Share portfolio",
     icon: <PhotoLibraryOutlinedIcon fontSize="small" />,
   },

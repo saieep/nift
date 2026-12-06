@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -18,11 +18,21 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
+import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+import LinkIcon from "@mui/icons-material/Link";
 import { ALL_ROLES, ROLE_LABELS } from "@/lib/roles";
 import { UserAvatar } from "@/components/UserAvatar";
 import { mediaUrl } from "@/lib/media";
 import { semesterToTier, validateMentorBuddyRelation } from "@/lib/tiers";
 import type { Role } from "@prisma/client";
+
+type ShareLink = {
+  id: string;
+  token: string;
+  path: string;
+  createdAt: string;
+  url?: string;
+};
 
 type Asset = { id: string; path: string; mimeType: string; kind: "IMAGE" | "VIDEO" };
 type Gear = { id: string; name: string; description: string; available: boolean };
@@ -88,6 +98,8 @@ export function ProfileClient({
   const [gearDesc, setGearDesc] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [shareLinks, setShareLinks] = useState<ShareLink[]>([]);
+  const [shareBusy, setShareBusy] = useState(false);
 
   const name = `${user.firstName} ${user.lastName}`;
   const accepted = relations.filter((r) => r.status === "ACCEPTED");
@@ -130,6 +142,88 @@ export function ProfileClient({
     }
     setMessage("Connection ended");
     router.refresh();
+  }
+
+  function absoluteShareUrl(link: ShareLink) {
+    if (link.url) return link.url;
+    if (typeof window === "undefined") return link.path;
+    return `${window.location.origin}${link.path}`;
+  }
+
+  async function loadShareLinks() {
+    if (!editable) return;
+    const res = await fetch("/api/portfolio/share-link");
+    if (!res.ok) return;
+    const data = await res.json();
+    setShareLinks(data.links || []);
+  }
+
+  useEffect(() => {
+    void loadShareLinks();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editable, user.id]);
+
+  useEffect(() => {
+    if (!editable) return;
+    function scrollShare() {
+      if (typeof window === "undefined") return;
+      if (window.location.hash !== "#share") return;
+      document.getElementById("share")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    scrollShare();
+    window.addEventListener("hashchange", scrollShare);
+    return () => window.removeEventListener("hashchange", scrollShare);
+  }, [editable]);
+
+  async function createShareLink() {
+    setError("");
+    setMessage("");
+    setShareBusy(true);
+    const res = await fetch("/api/portfolio/share-link", { method: "POST" });
+    setShareBusy(false);
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      setError(data.error || "Could not create share link");
+      return;
+    }
+    const data = await res.json();
+    const link = data.link as ShareLink;
+    setShareLinks((prev) => [link, ...prev]);
+    setMessage("Share link created — copy it to send in chat");
+    try {
+      await navigator.clipboard.writeText(absoluteShareUrl(link));
+      setMessage("Share link created and copied");
+    } catch {
+      /* clipboard may be blocked */
+    }
+  }
+
+  async function copyShareLink(link: ShareLink) {
+    setError("");
+    try {
+      await navigator.clipboard.writeText(absoluteShareUrl(link));
+      setMessage("Share link copied");
+    } catch {
+      setError("Could not copy — select the link manually");
+    }
+  }
+
+  async function revokeShareLink(link: ShareLink) {
+    setError("");
+    setShareBusy(true);
+    const res = await fetch("/api/portfolio/share-link", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: link.id }),
+    });
+    setShareBusy(false);
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      setError(data.error || "Could not revoke link");
+      return;
+    }
+    setShareLinks((prev) => prev.filter((l) => l.id !== link.id));
+    setMessage("Share link revoked");
   }
 
   async function saveProfile(e: FormEvent) {
@@ -419,6 +513,78 @@ export function ProfileClient({
             <Button type="submit" variant="contained" sx={{ minHeight: 44 }}>
               Save profile
             </Button>
+          </Stack>
+        </Paper>
+      )}
+
+      {editable && (
+        <Paper id="share" sx={{ p: 1.5, scrollMarginTop: 80 }}>
+          <Stack direction="row" alignItems="center" spacing={1} mb={1}>
+            <LinkIcon fontSize="small" color="action" />
+            <Typography fontWeight={700}>Share portfolio</Typography>
+          </Stack>
+          <Typography variant="body2" color="text.secondary" mb={1.25}>
+            Create a read-only link anyone can open (even logged out). Paste it in chat to share a preview.
+          </Typography>
+          <Button
+            variant="contained"
+            onClick={() => void createShareLink()}
+            disabled={shareBusy || !(user.portfolio?.assets?.length)}
+            sx={{ minHeight: 44, mb: 1.25 }}
+          >
+            {shareBusy ? "Working…" : "Create share link"}
+          </Button>
+          {!(user.portfolio?.assets?.length) && (
+            <Typography variant="caption" color="text.secondary" display="block" mb={1}>
+              Upload portfolio media first.
+            </Typography>
+          )}
+          <Stack spacing={1}>
+            {shareLinks.length === 0 && (
+              <Typography variant="body2" color="text.secondary">
+                No active share links.
+              </Typography>
+            )}
+            {shareLinks.map((link) => (
+              <Stack
+                key={link.id}
+                direction={{ xs: "column", sm: "row" }}
+                spacing={1}
+                alignItems={{ sm: "center" }}
+                sx={{
+                  p: 1,
+                  borderRadius: 2,
+                  border: "1px solid",
+                  borderColor: "divider",
+                }}
+              >
+                <Typography
+                  variant="body2"
+                  sx={{ flex: 1, wordBreak: "break-all", fontFamily: "monospace", fontSize: 12 }}
+                >
+                  {absoluteShareUrl(link)}
+                </Typography>
+                <Stack direction="row" spacing={1}>
+                  <Button
+                    size="small"
+                    startIcon={<ContentCopyIcon />}
+                    onClick={() => void copyShareLink(link)}
+                    sx={{ minHeight: 40 }}
+                  >
+                    Copy
+                  </Button>
+                  <Button
+                    size="small"
+                    color="inherit"
+                    onClick={() => void revokeShareLink(link)}
+                    disabled={shareBusy}
+                    sx={{ minHeight: 40 }}
+                  >
+                    Revoke
+                  </Button>
+                </Stack>
+              </Stack>
+            ))}
           </Stack>
         </Paper>
       )}
