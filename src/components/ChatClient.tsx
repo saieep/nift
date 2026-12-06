@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { io, Socket } from "socket.io-client";
 import {
   Alert,
@@ -41,11 +41,25 @@ export function ChatClient({
   const [body, setBody] = useState("");
   const [error, setError] = useState("");
   const [connected, setConnected] = useState(false);
+  const listRef = useRef<HTMLDivElement | null>(null);
 
   const socket: Socket | null = useMemo(() => {
     if (typeof window === "undefined") return null;
     return io({ path: "/api/socketio", autoConnect: true });
   }, []);
+
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el) return;
+    const scrollToEnd = () => {
+      el.scrollTop = el.scrollHeight;
+    };
+    scrollToEnd();
+    // Preview cards load async and grow the thread — keep the latest message in view.
+    const ro = new ResizeObserver(scrollToEnd);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [messages]);
 
   useEffect(() => {
     if (!socket) return;
@@ -110,6 +124,7 @@ export function ChatClient({
       </Box>
       {error && <Alert severity="error">{error}</Alert>}
       <Paper
+        ref={listRef}
         sx={{
           flex: 1,
           p: 2,
