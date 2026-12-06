@@ -16,15 +16,11 @@ import {
   Chip,
   CircularProgress,
   ClickAwayListener,
-  FormControl,
   InputAdornment,
-  InputLabel,
   List,
   ListItemButton,
   ListItemText,
-  MenuItem,
   Paper,
-  Select,
   Stack,
   TextField,
   Typography,
@@ -168,9 +164,6 @@ export function GlobalSearch({ compact, autoFocus, onClose, inputRef }: Props) {
   const [activeIndex, setActiveIndex] = useState(-1);
   const localInputRef = useRef<HTMLInputElement | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // Ignore ClickAway while the Role menu is open (portaled menus receive the
-  // mouse-up outside the listener child and would otherwise close the panel).
-  const roleMenuOpenRef = useRef(false);
 
   const filters = {
     q: query.trim(),
@@ -333,41 +326,9 @@ export function GlobalSearch({ compact, autoFocus, onClose, inputRef }: Props) {
   // Footer row is only for text search "see all" — avoid duplicating Apply to feed.
   const showSeeAll = hasQuery;
 
-  function isInsideMuiPortal(target: EventTarget | null) {
-    if (!(target instanceof Element)) return false;
-    return Boolean(
-      target.closest(
-        [
-          ".MuiModal-root",
-          ".MuiPopover-root",
-          ".MuiMenu-root",
-          ".MuiBackdrop-root",
-          ".MuiAutocomplete-popper",
-        ].join(", ")
-      )
-    );
-  }
-
   return (
     <ClickAwayListener
-      onClickAway={(event) => {
-        if (roleMenuOpenRef.current) return;
-        if (isInsideMuiPortal(event.target)) return;
-        // composedPath covers cases where target is detached / backdrop.
-        const path =
-          typeof event.composedPath === "function" ? event.composedPath() : [];
-        if (
-          path.some(
-            (node) =>
-              node instanceof Element &&
-              (node.classList?.contains("MuiModal-root") ||
-                node.classList?.contains("MuiPopover-root") ||
-                node.classList?.contains("MuiMenu-root") ||
-                node.classList?.contains("MuiBackdrop-root"))
-          )
-        ) {
-          return;
-        }
+      onClickAway={() => {
         setOpen(false);
         setFiltersOpen(false);
         setActiveIndex(-1);
@@ -545,43 +506,35 @@ export function GlobalSearch({ compact, autoFocus, onClose, inputRef }: Props) {
                     placeholder="e.g. Fashion Design"
                     inputProps={{ "aria-label": "Filter by department" }}
                   />
-                  <FormControl size="small" fullWidth>
-                    <InputLabel id={`${listId}-role`}>Role</InputLabel>
-                    <Select
-                      labelId={`${listId}-role`}
-                      label="Role"
-                      value={role}
-                      onChange={(e) => {
-                        setRole(e.target.value);
-                        setOpen(true);
-                        setFiltersOpen(true);
-                      }}
-                      onOpen={() => {
-                        roleMenuOpenRef.current = true;
-                        setOpen(true);
-                        setFiltersOpen(true);
-                      }}
-                      onClose={() => {
-                        roleMenuOpenRef.current = false;
-                      }}
-                      MenuProps={{
-                        // Keep the menu in-tree so mouse-up on options does not
-                        // count as click-away. listbox role lives on results List
-                        // only, so Role options stay outside that listbox.
-                        disablePortal: true,
-                        PaperProps: {
-                          sx: { maxHeight: 280 },
-                        },
-                      }}
-                    >
-                      <MenuItem value="">All roles</MenuItem>
-                      {ALL_ROLES.map((r) => (
-                        <MenuItem key={r} value={r}>
-                          {ROLE_LABELS[r]}
-                        </MenuItem>
-                      ))}
-                    </Select>
-                  </FormControl>
+                  {/* Native select avoids MUI Menu portal vs ClickAwayListener fights
+                      and keeps options exposed to assistive tech. */}
+                  <TextField
+                    select
+                    size="small"
+                    fullWidth
+                    label="Role"
+                    value={role}
+                    onChange={(e) => {
+                      setRole(e.target.value);
+                      setOpen(true);
+                      setFiltersOpen(true);
+                    }}
+                    onFocus={() => {
+                      setOpen(true);
+                      setFiltersOpen(true);
+                    }}
+                    SelectProps={{
+                      native: true,
+                      inputProps: { "aria-label": "Filter by role" },
+                    }}
+                  >
+                    <option value="">All roles</option>
+                    {ALL_ROLES.map((r) => (
+                      <option key={r} value={r}>
+                        {ROLE_LABELS[r]}
+                      </option>
+                    ))}
+                  </TextField>
                   <Stack direction="row" spacing={1}>
                     <Button
                       variant="contained"
