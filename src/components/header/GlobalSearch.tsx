@@ -523,9 +523,10 @@ export function GlobalSearch({ compact, autoFocus, onClose, inputRef }: Props) {
                       setOpen(true);
                       setFiltersOpen(true);
                     }}
+                    InputLabelProps={{ shrink: true }}
                     SelectProps={{
                       native: true,
-                      inputProps: { "aria-label": "Filter by role" },
+                      inputProps: { "aria-label": "Role" },
                     }}
                   >
                     <option value="">All roles</option>
