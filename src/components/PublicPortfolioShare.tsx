@@ -1,8 +1,15 @@
 "use client";
 
+import { useRef, useState } from "react";
 import { Box, Chip, Paper, Stack, Typography } from "@mui/material";
 import { BrandLogo } from "@/components/BrandLogo";
+import {
+  ImageLightbox,
+  lightboxTriggerProps,
+  type LightboxImage,
+} from "@/components/ImageLightbox";
 import { UserAvatar } from "@/components/UserAvatar";
+import { tokens } from "@/theme";
 
 export type PublicPortfolioPayload = {
   displayName: string;
@@ -26,6 +33,21 @@ export function PublicPortfolioShare({
 }: {
   portfolio: PublicPortfolioPayload;
 }) {
+  const lightboxOpenerRef = useRef<HTMLElement | null>(null);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+
+  const portfolioImages: LightboxImage[] = portfolio.assets
+    .filter((a) => a.kind === "IMAGE")
+    .map((a) => {
+      const src = a.mediaUrl || a.url;
+      return {
+        id: a.id,
+        src,
+        thumbnailSrc: src,
+        alt: `${portfolio.displayName} portfolio photo`,
+      };
+    });
+
   return (
     <Box
       sx={{
@@ -77,39 +99,78 @@ export function PublicPortfolioShare({
           )}
           {portfolio.assets.map((a) => {
             const src = a.mediaUrl || a.url;
-            return (
-              <Paper key={a.id} sx={{ overflow: "hidden" }}>
-                <Box
-                  sx={{
-                    bgcolor: "background.default",
-                    maxHeight: 520,
-                  }}
-                >
-                  {a.kind === "VIDEO" ? (
+            if (a.kind === "VIDEO") {
+              return (
+                <Paper key={a.id} sx={{ overflow: "hidden" }}>
+                  <Box
+                    sx={{
+                      bgcolor: "background.default",
+                      maxHeight: 520,
+                    }}
+                  >
                     <video
                       src={src}
                       controls
                       style={{ width: "100%", maxHeight: 520, display: "block" }}
                     />
-                  ) : (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={src}
-                      alt=""
-                      style={{
-                        width: "100%",
-                        maxHeight: 520,
-                        objectFit: "cover",
-                        display: "block",
-                      }}
-                    />
-                  )}
+                  </Box>
+                </Paper>
+              );
+            }
+            const imageIndex = portfolioImages.findIndex((img) => img.id === a.id);
+            return (
+              <Paper key={a.id} sx={{ overflow: "hidden" }}>
+                <Box
+                  {...lightboxTriggerProps({
+                    label: `Open portfolio photo by ${portfolio.displayName}`,
+                    onOpen: (el) => {
+                      lightboxOpenerRef.current = el;
+                      setLightboxIndex(imageIndex < 0 ? 0 : imageIndex);
+                    },
+                  })}
+                  sx={{
+                    bgcolor: "background.default",
+                    maxHeight: 520,
+                    cursor: "zoom-in",
+                    "&:focus-visible": {
+                      outline: `2px solid ${tokens.blue.soft}`,
+                      outlineOffset: 2,
+                    },
+                  }}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={src}
+                    alt={`${portfolio.displayName} portfolio photo`}
+                    style={{
+                      width: "100%",
+                      maxHeight: 520,
+                      objectFit: "cover",
+                      display: "block",
+                    }}
+                  />
                 </Box>
               </Paper>
             );
           })}
         </Stack>
       </Box>
+
+      {lightboxIndex !== null && portfolioImages.length > 0 && (
+        <ImageLightbox
+          open
+          images={portfolioImages}
+          index={lightboxIndex}
+          onIndexChange={setLightboxIndex}
+          onClose={() => setLightboxIndex(null)}
+          returnFocusRef={lightboxOpenerRef}
+          author={{
+            name: portfolio.displayName,
+            avatarPath: portfolio.avatarUrl,
+          }}
+          caption={portfolio.bio || undefined}
+        />
+      )}
     </Box>
   );
 }

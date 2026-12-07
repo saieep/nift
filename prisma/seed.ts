@@ -389,7 +389,11 @@ async function main() {
     {
       authorId: kabir.id,
       caption: "Courtyard lookbook test frames — soft afternoon light.",
-      files: ["portfolio-02-campus-street.jpg"],
+      files: [
+        "portfolio-02-campus-street.jpg",
+        "portfolio-06-golden-hour.jpg",
+        "portfolio-07-suit-studio.jpg",
+      ],
     },
     {
       authorId: aria.id,
