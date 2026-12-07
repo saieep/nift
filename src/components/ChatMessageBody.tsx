@@ -1,9 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Box, Link as MuiLink, Stack, Typography } from "@mui/material";
+import {
+  ImageLightbox,
+  lightboxTriggerProps,
+} from "@/components/ImageLightbox";
 import { extractPortfolioShareToken } from "@/lib/share-links";
-import { brandColors } from "@/theme";
+import { brandColors, tokens } from "@/theme";
 
 type Preview = {
   displayName: string;
@@ -44,6 +48,8 @@ export function ChatMessageBody({
   const parts = splitBody(body);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [failed, setFailed] = useState(false);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const lightboxOpenerRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (!parts.token) {
@@ -98,13 +104,8 @@ export function ChatMessageBody({
 
       {preview && (
         <Box
-          component="a"
-          href={preview.path}
-          target="_blank"
-          rel="noopener noreferrer"
           sx={{
             display: "block",
-            textDecoration: "none",
             color: "inherit",
             borderRadius: 2,
             overflow: "hidden",
@@ -115,14 +116,43 @@ export function ChatMessageBody({
           }}
         >
           {preview.previewImageUrl && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={preview.previewImageUrl}
-              alt=""
-              style={{ width: "100%", height: 120, objectFit: "cover", display: "block" }}
-            />
+            <Box
+              {...lightboxTriggerProps({
+                label: `Open portfolio preview for ${preview.displayName}`,
+                onOpen: (el) => {
+                  lightboxOpenerRef.current = el;
+                  setLightboxOpen(true);
+                },
+              })}
+              sx={{
+                cursor: "zoom-in",
+                "&:focus-visible": {
+                  outline: `2px solid ${tokens.blue.soft}`,
+                  outlineOffset: 2,
+                },
+              }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={preview.previewImageUrl}
+                alt={`${preview.displayName} portfolio preview`}
+                style={{ width: "100%", height: 120, objectFit: "cover", display: "block" }}
+              />
+            </Box>
           )}
-          <Box sx={{ px: 1.25, py: 1 }}>
+          <Box
+            component="a"
+            href={preview.path}
+            target="_blank"
+            rel="noopener noreferrer"
+            sx={{
+              display: "block",
+              textDecoration: "none",
+              color: "inherit",
+              px: 1.25,
+              py: 1,
+            }}
+          >
             <Typography variant="caption" sx={{ opacity: 0.8, display: "block" }}>
               Portfolio
             </Typography>
@@ -161,6 +191,25 @@ export function ChatMessageBody({
         <Typography variant="caption" sx={{ opacity: 0.75 }}>
           Portfolio link unavailable or revoked
         </Typography>
+      )}
+
+      {lightboxOpen && preview?.previewImageUrl && (
+        <ImageLightbox
+          open
+          images={[
+            {
+              id: "chat-preview",
+              src: preview.previewImageUrl,
+              thumbnailSrc: preview.previewImageUrl,
+              alt: `${preview.displayName} portfolio preview`,
+            },
+          ]}
+          index={0}
+          onClose={() => setLightboxOpen(false)}
+          returnFocusRef={lightboxOpenerRef}
+          author={{ name: preview.displayName }}
+          caption={preview.bio || undefined}
+        />
       )}
     </Stack>
   );

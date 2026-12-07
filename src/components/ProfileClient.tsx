@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -22,8 +22,14 @@ import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import LinkIcon from "@mui/icons-material/Link";
 import { ALL_ROLES, ROLE_LABELS } from "@/lib/roles";
 import { UserAvatar } from "@/components/UserAvatar";
+import {
+  ImageLightbox,
+  lightboxTriggerProps,
+  type LightboxImage,
+} from "@/components/ImageLightbox";
 import { mediaUrl } from "@/lib/media";
 import { semesterToTier, validateMentorBuddyRelation } from "@/lib/tiers";
+import { tokens } from "@/theme";
 import type { Role } from "@prisma/client";
 
 type ShareLink = {
@@ -98,6 +104,20 @@ export function ProfileClient({
   const [gearDesc, setGearDesc] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const lightboxOpenerRef = useRef<HTMLElement | null>(null);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const displayName = `${user.firstName} ${user.lastName}`;
+  const portfolioImages: LightboxImage[] = (user.portfolio?.assets || [])
+    .filter((a) => a.kind === "IMAGE")
+    .map((a) => {
+      const src = mediaUrl(a.path) || "";
+      return {
+        id: a.id,
+        src,
+        thumbnailSrc: src,
+        alt: `${displayName} portfolio photo`,
+      };
+    });
   const [shareLinks, setShareLinks] = useState<ShareLink[]>([]);
   const [shareBusy, setShareBusy] = useState(false);
 
@@ -606,9 +626,35 @@ export function ProfileClient({
         <Stack direction="row" flexWrap="wrap" gap={1} mb={1.25}>
           {(user.portfolio?.assets || []).map((a) => {
             const src = mediaUrl(a.path) || "";
+            if (a.kind === "VIDEO") {
+              return (
+                <Box
+                  key={a.id}
+                  sx={{
+                    width: 112,
+                    height: 112,
+                    borderRadius: 2,
+                    overflow: "hidden",
+                    border: "1px solid",
+                    borderColor: "divider",
+                    bgcolor: "background.default",
+                  }}
+                >
+                  <video src={src} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                </Box>
+              );
+            }
+            const imageIndex = portfolioImages.findIndex((img) => img.id === a.id);
             return (
               <Box
                 key={a.id}
+                {...lightboxTriggerProps({
+                  label: `Open portfolio photo by ${displayName}`,
+                  onOpen: (el) => {
+                    lightboxOpenerRef.current = el;
+                    setLightboxIndex(imageIndex < 0 ? 0 : imageIndex);
+                  },
+                })}
                 sx={{
                   width: 112,
                   height: 112,
@@ -617,14 +663,19 @@ export function ProfileClient({
                   border: "1px solid",
                   borderColor: "divider",
                   bgcolor: "background.default",
+                  cursor: "zoom-in",
+                  "&:focus-visible": {
+                    outline: `2px solid ${tokens.blue.soft}`,
+                    outlineOffset: 2,
+                  },
                 }}
               >
-                {a.kind === "VIDEO" ? (
-                  <video src={src} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                ) : (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={src} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                )}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={src}
+                  alt={`${displayName} portfolio photo`}
+                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                />
               </Box>
             );
           })}
@@ -709,6 +760,22 @@ export function ProfileClient({
           ))}
         </Stack>
       </Paper>
+
+      {lightboxIndex !== null && portfolioImages.length > 0 && (
+        <ImageLightbox
+          open
+          images={portfolioImages}
+          index={lightboxIndex}
+          onIndexChange={setLightboxIndex}
+          onClose={() => setLightboxIndex(null)}
+          returnFocusRef={lightboxOpenerRef}
+          author={{
+            name: displayName,
+            avatarPath: user.avatarPath,
+          }}
+          caption={user.portfolio?.bio || undefined}
+        />
+      )}
     </Stack>
   );
 }

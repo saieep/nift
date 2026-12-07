@@ -21,6 +21,11 @@ import { compareFeedItems, postHasImage } from "@/lib/feed-sort";
 import { REQUEST_TYPE_LABELS, ROLE_LABELS } from "@/lib/roles";
 import { StatusChip } from "@/components/StatusChip";
 import { UserAvatar } from "@/components/UserAvatar";
+import {
+  ImageLightbox,
+  lightboxTriggerProps,
+  type LightboxImage,
+} from "@/components/ImageLightbox";
 import { mediaUrl } from "@/lib/media";
 import { brandColors, tokens } from "@/theme";
 import type { RequestStatus, RequestType, Role } from "@prisma/client";
@@ -97,6 +102,11 @@ export function HomeFeed({ currentUserId }: { currentUserId: string }) {
   const [loading, setLoading] = useState(true);
   const composerRef = useRef<HTMLFormElement | null>(null);
   const captionRef = useRef<HTMLTextAreaElement | null>(null);
+  const lightboxOpenerRef = useRef<HTMLElement | null>(null);
+  const [lightbox, setLightbox] = useState<{
+    postId: string;
+    index: number;
+  } | null>(null);
 
   async function load(
     nextQ = urlQ,
@@ -249,6 +259,31 @@ export function HomeFeed({ currentUserId }: { currentUserId: string }) {
     }
   }
 
+  const lightboxPost = lightbox
+    ? posts.find((p) => p.id === lightbox.postId) || null
+    : null;
+  const lightboxImages: LightboxImage[] = (lightboxPost?.assets || [])
+    .filter((a) => a.kind === "IMAGE")
+    .map((a) => {
+      const src = mediaUrl(a.path) || "";
+      return {
+        id: a.id,
+        src,
+        thumbnailSrc: src,
+        alt: lightboxPost?.caption
+          ? `${lightboxPost.author.firstName}'s shoot — ${lightboxPost.caption.slice(0, 80)}`
+          : `${lightboxPost?.author.firstName || "Member"}'s shoot photo`,
+      };
+    });
+
+  function openPostLightbox(post: Post, assetId: string, el: HTMLElement | null) {
+    const images = post.assets.filter((a) => a.kind === "IMAGE");
+    const idx = images.findIndex((a) => a.id === assetId);
+    if (idx < 0) return;
+    lightboxOpenerRef.current = el;
+    setLightbox({ postId: post.id, index: idx });
+  }
+
   return (
     <Stack spacing={1.5}>
       <Box>
@@ -379,30 +414,50 @@ export function HomeFeed({ currentUserId }: { currentUserId: string }) {
                 <Stack spacing={1}>
                   {p.assets.map((a) => {
                     const src = mediaUrl(a.path) || "";
-                    return (
-                      <Box
-                        key={a.id}
-                        sx={{
-                          borderRadius: 2,
-                          overflow: "hidden",
-                          bgcolor: "background.default",
-                          maxHeight: 420,
-                        }}
-                      >
-                        {a.kind === "VIDEO" ? (
+                    if (a.kind === "VIDEO") {
+                      return (
+                        <Box
+                          key={a.id}
+                          sx={{
+                            borderRadius: 2,
+                            overflow: "hidden",
+                            bgcolor: "background.default",
+                            maxHeight: 420,
+                          }}
+                        >
                           <video
                             src={src}
                             controls
                             style={{ width: "100%", maxHeight: 420, display: "block" }}
                           />
-                        ) : (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={src}
-                            alt=""
-                            style={{ width: "100%", maxHeight: 420, objectFit: "cover", display: "block" }}
-                          />
-                        )}
+                        </Box>
+                      );
+                    }
+                    return (
+                      <Box
+                        key={a.id}
+                        {...lightboxTriggerProps({
+                          label: `Open photo by ${name}`,
+                          onOpen: (el) => openPostLightbox(p, a.id, el),
+                        })}
+                        sx={{
+                          borderRadius: 2,
+                          overflow: "hidden",
+                          bgcolor: "background.default",
+                          maxHeight: 420,
+                          cursor: "zoom-in",
+                          "&:focus-visible": {
+                            outline: `2px solid ${tokens.blue.soft}`,
+                            outlineOffset: 2,
+                          },
+                        }}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={src}
+                          alt={`Photo by ${name}`}
+                          style={{ width: "100%", maxHeight: 420, objectFit: "cover", display: "block" }}
+                        />
                       </Box>
                     );
                   })}
@@ -535,6 +590,27 @@ export function HomeFeed({ currentUserId }: { currentUserId: string }) {
             </Paper>
           );
         })}
+
+      {lightboxPost && lightboxImages.length > 0 && lightbox && (
+        <ImageLightbox
+          open
+          images={lightboxImages}
+          index={lightbox.index}
+          onIndexChange={(i) => setLightbox({ postId: lightbox.postId, index: i })}
+          onClose={() => setLightbox(null)}
+          returnFocusRef={lightboxOpenerRef}
+          author={{
+            name: `${lightboxPost.author.firstName} ${lightboxPost.author.lastName}`,
+            avatarPath: lightboxPost.author.avatarPath,
+          }}
+          caption={lightboxPost.caption}
+          like={{
+            likedByMe: lightboxPost.likedByMe,
+            likeCount: lightboxPost.likeCount,
+            onToggle: () => toggleLike(lightboxPost),
+          }}
+        />
+      )}
     </Stack>
   );
 }
