@@ -156,21 +156,19 @@ export function PublicPortfolioShare({
         </Stack>
       </Box>
 
-      {lightboxIndex !== null && portfolioImages.length > 0 && (
-        <ImageLightbox
-          open
-          images={portfolioImages}
-          index={lightboxIndex}
-          onIndexChange={setLightboxIndex}
-          onClose={() => setLightboxIndex(null)}
-          returnFocusRef={lightboxOpenerRef}
-          author={{
-            name: portfolio.displayName,
-            avatarPath: portfolio.avatarUrl,
-          }}
-          caption={portfolio.bio || undefined}
-        />
-      )}
+      <ImageLightbox
+        open={lightboxIndex !== null && portfolioImages.length > 0}
+        images={portfolioImages}
+        index={lightboxIndex ?? 0}
+        onIndexChange={setLightboxIndex}
+        onClose={() => setLightboxIndex(null)}
+        returnFocusRef={lightboxOpenerRef}
+        author={{
+          name: portfolio.displayName,
+          avatarPath: portfolio.avatarUrl,
+        }}
+        caption={portfolio.bio || undefined}
+      />
     </Box>
   );
 }

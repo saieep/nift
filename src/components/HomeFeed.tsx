@@ -591,26 +591,35 @@ export function HomeFeed({ currentUserId }: { currentUserId: string }) {
           );
         })}
 
-      {lightboxPost && lightboxImages.length > 0 && lightbox && (
-        <ImageLightbox
-          open
-          images={lightboxImages}
-          index={lightbox.index}
-          onIndexChange={(i) => setLightbox({ postId: lightbox.postId, index: i })}
-          onClose={() => setLightbox(null)}
-          returnFocusRef={lightboxOpenerRef}
-          author={{
-            name: `${lightboxPost.author.firstName} ${lightboxPost.author.lastName}`,
-            avatarPath: lightboxPost.author.avatarPath,
-          }}
-          caption={lightboxPost.caption}
-          like={{
-            likedByMe: lightboxPost.likedByMe,
-            likeCount: lightboxPost.likeCount,
-            onToggle: () => toggleLike(lightboxPost),
-          }}
-        />
-      )}
+      <ImageLightbox
+        open={Boolean(lightbox && lightboxImages.length > 0)}
+        images={lightboxImages}
+        index={lightbox?.index ?? 0}
+        onIndexChange={(i) => {
+          if (!lightbox) return;
+          setLightbox({ postId: lightbox.postId, index: i });
+        }}
+        onClose={() => setLightbox(null)}
+        returnFocusRef={lightboxOpenerRef}
+        author={
+          lightboxPost
+            ? {
+                name: `${lightboxPost.author.firstName} ${lightboxPost.author.lastName}`,
+                avatarPath: lightboxPost.author.avatarPath,
+              }
+            : null
+        }
+        caption={lightboxPost?.caption}
+        like={
+          lightboxPost
+            ? {
+                likedByMe: lightboxPost.likedByMe,
+                likeCount: lightboxPost.likeCount,
+                onToggle: () => toggleLike(lightboxPost),
+              }
+            : null
+        }
+      />
     </Stack>
   );
 }

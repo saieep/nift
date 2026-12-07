@@ -761,21 +761,19 @@ export function ProfileClient({
         </Stack>
       </Paper>
 
-      {lightboxIndex !== null && portfolioImages.length > 0 && (
-        <ImageLightbox
-          open
-          images={portfolioImages}
-          index={lightboxIndex}
-          onIndexChange={setLightboxIndex}
-          onClose={() => setLightboxIndex(null)}
-          returnFocusRef={lightboxOpenerRef}
-          author={{
-            name: displayName,
-            avatarPath: user.avatarPath,
-          }}
-          caption={user.portfolio?.bio || undefined}
-        />
-      )}
+      <ImageLightbox
+        open={lightboxIndex !== null && portfolioImages.length > 0}
+        images={portfolioImages}
+        index={lightboxIndex ?? 0}
+        onIndexChange={setLightboxIndex}
+        onClose={() => setLightboxIndex(null)}
+        returnFocusRef={lightboxOpenerRef}
+        author={{
+          name: displayName,
+          avatarPath: user.avatarPath,
+        }}
+        caption={user.portfolio?.bio || undefined}
+      />
     </Stack>
   );
 }

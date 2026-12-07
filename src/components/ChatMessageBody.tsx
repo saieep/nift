@@ -193,24 +193,26 @@ export function ChatMessageBody({
         </Typography>
       )}
 
-      {lightboxOpen && preview?.previewImageUrl && (
-        <ImageLightbox
-          open
-          images={[
-            {
-              id: "chat-preview",
-              src: preview.previewImageUrl,
-              thumbnailSrc: preview.previewImageUrl,
-              alt: `${preview.displayName} portfolio preview`,
-            },
-          ]}
-          index={0}
-          onClose={() => setLightboxOpen(false)}
-          returnFocusRef={lightboxOpenerRef}
-          author={{ name: preview.displayName }}
-          caption={preview.bio || undefined}
-        />
-      )}
+      <ImageLightbox
+        open={Boolean(lightboxOpen && preview?.previewImageUrl)}
+        images={
+          preview?.previewImageUrl
+            ? [
+                {
+                  id: "chat-preview",
+                  src: preview.previewImageUrl,
+                  thumbnailSrc: preview.previewImageUrl,
+                  alt: `${preview.displayName} portfolio preview`,
+                },
+              ]
+            : []
+        }
+        index={0}
+        onClose={() => setLightboxOpen(false)}
+        returnFocusRef={lightboxOpenerRef}
+        author={preview ? { name: preview.displayName } : null}
+        caption={preview?.bio || undefined}
+      />
     </Stack>
   );
 }
