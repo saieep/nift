@@ -139,15 +139,14 @@ export function ImageLightbox({
     setFullLoaded(false);
   }, [open, safeIndex, fullSrc, resetView]);
 
+  // Scroll lock: rely solely on MUI Modal (overflow + padding-right for no layout
+  // shift). A custom body.overflow lock raced with ModalManager — cleanup could
+  // restore the already-locked "hidden" value and leave the scrollbar gone until
+  // a hard refresh.
   useEffect(() => {
     if (!open) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     const t = window.setTimeout(() => closeBtnRef.current?.focus(), 0);
-    return () => {
-      document.body.style.overflow = prev;
-      window.clearTimeout(t);
-    };
+    return () => window.clearTimeout(t);
   }, [open]);
 
   useEffect(() => {
@@ -442,21 +441,24 @@ export function ImageLightbox({
     e.stopPropagation();
   }
 
-  if (!current) return null;
-
   const translateX = offset.x + (scale <= 1.01 ? dragOffset.x : 0);
   const translateY = offset.y + (scale <= 1.01 ? dragOffset.y : 0);
   const swipeFade = scale <= 1.01 ? clamp(1 - dragOffset.y / 220, 0.35, 1) : 1;
+  // Drive open via the prop so ModalManager unlocks on close even when parents
+  // keep this component mounted; empty images keep open false.
+  const modalOpen = Boolean(open && current);
 
   return (
     <Modal
-      open={open}
+      open={modalOpen}
       onClose={handleClose}
       aria-labelledby={titleId}
       aria-modal="true"
       disableAutoFocus
       disableEnforceFocus={false}
       disableRestoreFocus
+      // Keep MUI scroll lock enabled so padding-right compensates scrollbar width.
+      disableScrollLock={false}
       sx={{
         display: "flex",
         alignItems: "stretch",
@@ -483,7 +485,7 @@ export function ImageLightbox({
           display: "flex",
           flexDirection: "column",
           bgcolor: alpha(tokens.surface.base, 0.96),
-          opacity: swipeFade,
+          opacity: current ? swipeFade : 1,
           color: tokens.text.primary,
         }}
         onClick={(e) => {
@@ -494,6 +496,9 @@ export function ImageLightbox({
           Image viewer
           {author?.name ? ` — ${author.name}` : ""}
         </Typography>
+
+        {!current ? null : (
+          <>
 
         <Stack
           direction="row"
@@ -588,7 +593,7 @@ export function ImageLightbox({
           <img
             ref={imageRef}
             src={fullSrc}
-            alt={current.alt || author?.name || "Portfolio image"}
+            alt={current?.alt || author?.name || "Portfolio image"}
             draggable={false}
             onLoad={() => setFullLoaded(true)}
             style={{
@@ -747,6 +752,8 @@ export function ImageLightbox({
             </IconButton>
           </Stack>
         </Stack>
+          </>
+        )}
       </Box>
     </Modal>
   );
